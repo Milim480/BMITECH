@@ -223,3 +223,8 @@ __marimo__/
 .streamlit/secrets.toml
 .env
 works/*/data/raw/
+
+# w1-hab: данные не коммитим
+works/*/data/raw/
+works/*/data/interim/
+works/*/data/processed/
