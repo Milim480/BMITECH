@@ -1,0 +1,5 @@
+﻿factor_block,factor_variable,outcome,effect_direction,effect_size_or_coef,ci_95_lower,ci_95_upper,p_value,significant
+Сон,sleep_hours,bmi,Отрицательный,-0.285,-0.382,-0.188,8.624206557226088e-09,True
+Стресс,phq9_score,pulse,Положительный,0.217,0.15,0.284,2.2661435810980616e-10,True
+Активность,sedentary_min,dbp,Положительный,-0.0003,-0.0016,0.001,0.6858294367449724,False
+Питание,fiber_g,bmi,Отрицательный,-0.0912,-0.1104,-0.0721,1.0539676387200535e-20,True
