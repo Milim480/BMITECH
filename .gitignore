@@ -228,3 +228,5 @@ works/*/data/raw/
 works/*/data/raw/
 works/*/data/interim/
 works/*/data/processed/
+works/*/.venv/
+works/*/__pycache__/
