@@ -1,0 +1,47 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "default_agent": "checker",
+  "share": "disabled",
+  "agent": {
+    "executor": {
+      "mode": "primary",
+      "description": "Ведёт анализ HAB-01 после проверки паспорта",
+      "prompt": "{file:./skills/executor/SKILL.md}",
+      "permission": {
+        "bash": {
+          "*": "deny",
+          "python works/w1-hab/scripts/run_analysis.py*": "ask",
+          "python works/w1-hab/scripts/build_report.py": "ask"
+        },
+        "webfetch": "deny",
+        "websearch": "deny",
+        "task": "deny",
+        "external_directory": "deny",
+        "read": { "*": "allow", "**/.env": "deny", "**/.env.*": "deny", "**/data/raw/**": "deny" },
+        "skill": { "*": "deny", "executor": "allow" },
+        "edit": { "*": "deny", "works/w1-hab/data/PASSPORT.md": "ask" }
+      }
+    },
+    "checker": {
+      "mode": "primary",
+      "description": "Проверяет артефакты HAB-01. Возвращает JSON без оценки",
+      "prompt": "{file:./skills/checker/SKILL.md}",
+      "permission": {
+        "bash": "deny",
+        "edit": "deny",
+        "webfetch": "deny",
+        "websearch": "deny",
+        "task": "deny",
+        "external_directory": "deny",
+        "skill": { "*": "deny", "checker": "allow" },
+        "read": {
+          "*": "allow",
+          "**/.env": "deny",
+          "**/.env.*": "deny",
+          "**/data/raw/**": "deny"
+        }
+      }
+    }
+  }
+}
