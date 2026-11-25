@@ -1,0 +1,198 @@
+{
+  "task": "HAB-01",
+  "artifact_version": "2.0",
+  "source": "NHANES 2017–March 2020 pre-pandemic",
+  "seed": 42,
+  "target": "sleep_disorder",
+  "target_definition": "Сообщал врачу о проблемах со сном",
+  "n": 6608,
+  "n_train": 5286,
+  "n_test": 1322,
+  "class_balance": 0.29101089588377727,
+  "baseline_auc": 0.5,
+  "control_auc": 0.5751320184617944,
+  "model_auc": 0.707350067221999,
+  "cv_auc_folds": [
+    0.7217662337662338,
+    0.7010206297502715,
+    0.738914223669924,
+    0.7080566296187124,
+    0.7156901843150174
+  ],
+  "cv_auc_mean": 0.7170895802240318,
+  "cv_auc_std": 0.014490943937254263,
+  "cv_auc_control_mean": 0.5924862784703298,
+  "cv": {
+    "folds": 5,
+    "partition": "training_only",
+    "stratified": true,
+    "shuffle": true
+  },
+  "model": "StandardScaler + L2 LogisticRegression",
+  "beta_ci": {
+    "method": "percentile bootstrap, training participants and logistic refit",
+    "resamples": 1000,
+    "scale": "one SD in original training partition"
+  },
+  "importance_ci": {
+    "method": "stratified percentile bootstrap of hold-out for fixed fitted model",
+    "resamples": 600,
+    "permutations_point": 64,
+    "permutations_per_resample": 6
+  },
+  "data_sha256": {
+    "P_DEMO.xpt": "2e46c6c26bf77cd8989f64011ace12cbf42c0f3e03414eb59acc5328c8f87913",
+    "P_BMX.xpt": "7038d0da3169420a4a3cbaec09ac586a701b38e1c7b925431b60e13ac24fed66",
+    "P_BPXO.xpt": "5edbcb81e99fe8dad38deb8b642570278b200c525d88ffa29ae3ceb4dd38bde4",
+    "P_DR1TOT.xpt": "02cf0fcb15cdef9442594747a6699c43a65fd280f0f807e82ca0b888b0d97b5e",
+    "P_SLQ.xpt": "6eb2495efaefddbebe9b39cf2f1fe8d8ce904d80addc1c5da62540921461ae2b",
+    "P_PAQ.xpt": "d0e13cebf96181949e983ab58d14c58689e801e8711d366d2b5daab3c7b9ee65",
+    "P_DPQ.xpt": "b20ee66082eaea3d6d05c2699c142e9c49cf7737587364a477b82351cb8b9866",
+    "BRFSS_2024_XPT.zip": "d33de91a584e866f657d29b1d5b51b5672467286ed22d021e36ee3c7b4d712a4",
+    "LLCP2024.XPT": "7d53cf088f858e02bcc029a51cf0408cc68f40a0ebeb02a3c0f73058aab36b1c",
+    "USCODE24_LLCP_082125.HTML": "b80aea9493e88b1611b33cedb69d15e4f654002fb87ec010eec21c77197a6f2c",
+    "AI4FoodDB.zip": "6efe8f58a5cb5ee91103b4e4c7f40ee84f5b6c0055e5cbd6e203806e496f3067",
+    "DS2_LifestyleHealth/lifestyle.csv": "ca21853e4ce847e5a3238a2831a53c40b04bb18a2af48d4ab73a68999edc80b9",
+    "DS1_AnthropometricMeasurements/anthropometrics.csv": "772ed4ba24707efa06071f60179aa7a8d9a573f08fb64753eb5e9807e211bb38",
+    "DS6_VitalSigns/vital_signs.csv": "0c1ee23829b54f9c3d08a6cdcac9ee093a9c79e587d4f84b5bb30e9e72f62f2c",
+    "DS9_EmotionalState/DASS-21.csv": "99e7af0a07f36c7d7886a96727745279d210f50ca595662da6c9ccaed312f0a1",
+    "DS7_PhysicalActivity/IPAQ.csv": "d05e5dbfc583e9e12c69fe8546f7ad55b60cf828a44c11fb1c7dfefc912c573c",
+    "DS8_SleepActivity/OviedoSleepQuestionnaire.csv": "c17dd31103e0f1e5fc25a86b0100e7e0c16865d54c6bda6645cc835fbc08763c"
+  },
+  "outcomes": {
+    "sleep_disorder": {
+      "n": 6608,
+      "n_train": 5286,
+      "n_test": 1322,
+      "class_balance": 0.29101089588377727,
+      "baseline_auc": 0.5,
+      "control_auc": 0.5751320184617944,
+      "model_auc": 0.707350067221999,
+      "cv_auc_folds": [
+        0.7217662337662338,
+        0.7010206297502715,
+        0.738914223669924,
+        0.7080566296187124,
+        0.7156901843150174
+      ],
+      "cv_auc_mean": 0.7170895802240318,
+      "cv_auc_std": 0.014490943937254263,
+      "cv_auc_control_mean": 0.5924862784703298,
+      "definition": "Сообщал врачу о проблемах со сном"
+    },
+    "obesity": {
+      "n": 6554,
+      "n_train": 5243,
+      "n_test": 1311,
+      "class_balance": 0.43317058285016785,
+      "baseline_auc": 0.5,
+      "control_auc": 0.5161223058404261,
+      "model_auc": 0.6043447766003829,
+      "cv_auc_folds": [
+        0.6425537425537425,
+        0.6368341169066746,
+        0.6269351793580868,
+        0.6231626099467509,
+        0.6021670448983224
+      ],
+      "cv_auc_mean": 0.6263305387327155,
+      "cv_auc_std": 0.015554688152118332,
+      "cv_auc_control_mean": 0.5293703526613607,
+      "definition": "Измеренный ИМТ ≥30"
+    },
+    "hypertension": {
+      "n": 6230,
+      "n_train": 4984,
+      "n_test": 1246,
+      "class_balance": 0.44125200642054574,
+      "baseline_auc": 0.5,
+      "control_auc": 0.6916366248693835,
+      "model_auc": 0.6886912225705328,
+      "cv_auc_folds": [
+        0.6870246450138731,
+        0.6725110168108372,
+        0.6545413742451445,
+        0.6459156193895871,
+        0.6606740470221616
+      ],
+      "cv_auc_mean": 0.6641333404963208,
+      "cv_auc_std": 0.016047236313248114,
+      "cv_auc_control_mean": 0.6571513852758971,
+      "definition": "Измеренное АД: САД ≥130 или ДАД ≥80"
+    },
+    "high_pulse": {
+      "n": 5685,
+      "n_train": 4548,
+      "n_test": 1137,
+      "class_balance": 0.18346525945470538,
+      "baseline_auc": 0.5,
+      "control_auc": 0.5941650511466755,
+      "model_auc": 0.6337238079524831,
+      "cv_auc_folds": [
+        0.6155817570780376,
+        0.6203447747842136,
+        0.614340632328882,
+        0.5794888842043815,
+        0.6231822070145424
+      ],
+      "cv_auc_mean": 0.6105876510820114,
+      "cv_auc_std": 0.017748123607340904,
+      "cv_auc_control_mean": 0.5635593280590837,
+      "definition": "Измеренный пульс ≥80 уд/мин"
+    }
+  },
+  "rows_raw": 15560,
+  "feature_count": 13,
+  "nhanes_flow": [
+    {
+      "step": "Все участники",
+      "n": 15560
+    },
+    {
+      "step": "Возраст ≥20 и известен код пола",
+      "n": 9232
+    },
+    {
+      "step": "Беременность не подтверждена",
+      "n": 9145
+    },
+    {
+      "step": "Надёжное интервью о рационе",
+      "n": 7630
+    },
+    {
+      "step": "Выбранный диапазон энергии",
+      "n": 7043
+    },
+    {
+      "step": "Полные данные по 13 признакам",
+      "n": 6610
+    }
+  ],
+  "brfss_definition": "Adult respondents in reporting states/DC with positive design weight",
+  "brfss_module_states": [
+    "Alaska",
+    "California",
+    "Maine",
+    "Michigan",
+    "Minnesota",
+    "New Mexico",
+    "New York",
+    "North Carolina",
+    "Oregon",
+    "Utah",
+    "West Virginia"
+  ],
+  "ai4fooddb_bootstrap_resamples": 5000,
+  "software": {
+    "python": "3.12.14",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0",
+    "scikit-learn": "1.8.0",
+    "pyreadstat": "1.3.8",
+    "matplotlib": "3.10.8",
+    "lxml": "6.1.1",
+    "threadpoolctl": "3.6.0"
+  }
+}
