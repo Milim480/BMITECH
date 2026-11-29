@@ -1,0 +1,49 @@
+{
+  "utc": "2026-11-29T08:07:09.453529+00:00",
+  "tested_commit": "737841260e80d64e73298badd32369be5e98458a",
+  "material": "git archive, no .env or raw participant data",
+  "unittest": [
+    "test_binary_intervals_hypotheses_and_determinism (shared.skills.test_cli.ResearchCLI.test_binary_intervals_hypotheses_and_determinism) ... ok",
+    "test_grouped_bundle_and_publications (shared.skills.test_cli.ResearchCLI.test_grouped_bundle_and_publications) ... ok",
+    "test_intake_search_and_guardrails (shared.skills.test_cli.ResearchCLI.test_intake_search_and_guardrails) ... ok",
+    "test_rubric_requires_literal_evidence_and_a_gap_for_partial (shared.skills.test_cli.ReviewEvidence.test_rubric_requires_literal_evidence_and_a_gap_for_partial) ... ok",
+    "",
+    "----------------------------------------------------------------------",
+    "Ran 4 tests in 14.100s",
+    "",
+    "OK"
+  ],
+  "opencode_version": "1.19.6",
+  "discovered_and_validated": [
+    "analysis-visualization",
+    "analytical-report",
+    "checker",
+    "cluster-analysis",
+    "data-passport",
+    "data-quality",
+    "dataset-discovery",
+    "dataset-explore",
+    "executor",
+    "hypothesis-design",
+    "predictive-modeling",
+    "research-ideas",
+    "research-notebook",
+    "statistical-analysis",
+    "uncertainty-analysis",
+    "workflow-comparison"
+  ],
+  "release": {
+    "aggregate_files_verified": 28,
+    "input_hashes": 20,
+    "outcomes": 8,
+    "blocks_by_outcome": 32,
+    "correlation_pairs": 65,
+    "clusters": 3,
+    "executed_code_cells": 21,
+    "status": "ok",
+    "html_outcomes": 8,
+    "notebook_outcomes": 8,
+    "html_primary_blocks": 4,
+    "html_source_comparisons": 3
+  }
+}
