@@ -77,15 +77,31 @@ def parse_reply(raw):
 
 def ask(binary, model, role, prompt, directory):
     # A separate OpenCode project and session per call. Only the supplied packet reaches the model.
-    config = {"model": model, "share": "disabled", "permission": {"*": "deny"},
+    config = {"model": model, "share": "disabled", "small_model":model, "permission": {"*": "deny"},
               "agent": {role: {"mode": "primary", "prompt": (SKILLS/role/"SKILL.md").read_text(),
                                "permission": {"*": "deny"}, "steps": 1}}}
+    if model.startswith("local/"):
+        config["provider"] = {"local":{"npm":"@ai-sdk/openai-compatible",
+                              "name":"Local llama.cpp","options":{"baseURL":"http://127.0.0.1:18643/v1"},
+                              "models":{"Qwen3-4B":{"name":"Qwen3-4B","limit":{"context":24576,"output":6000}}}}}
     (directory/"opencode.json").write_text(dump(config))
     start = time.monotonic()
     instant = datetime.now(timezone.utc).isoformat()
+    env = os.environ.copy()
+    if model.startswith("local/"):
+        env.pop("BMITECH_API_KEY", None)
+        env.pop("OPENCODE_API_KEY", None)
+    local_key = ROOT/".env"
+    if model.startswith(("opencode/","opencode-go/")) and not env.get("OPENCODE_API_KEY"):
+        value = env.get("BMITECH_API_KEY")
+        if not value and local_key.is_file():
+            value = next((line.partition("=")[2].strip().strip("'\"") for line in local_key.read_text().splitlines()
+                          if line.startswith("BMITECH_API_KEY=")), None)
+        if value:
+            env["OPENCODE_API_KEY"] = value
     result = subprocess.run([binary, "run", "--pure", "--dir", str(directory), "--agent", role,
-                             "--model", model, "--format", "json"],
-                            input=prompt, capture_output=True, text=True, cwd=directory, timeout=150)
+                             "--model", model, "--title","HAB-01 "+role, "--format", "json"],
+                            input=prompt, capture_output=True, text=True, cwd=directory, env=env, timeout=600 if model.startswith("local/") else 75)
     events = []
     for line in result.stdout.splitlines():
         if line.startswith("{"):
@@ -121,8 +137,8 @@ def validate(review, packet):
             raise ValueError("Invalid explanation for "+r["criterion"])
 
 
-def run(binary, user_answer=None):
-    model = json.loads(CONFIG.read_text())["model"]
+def run(binary, interactive=False, model=None, checkpoint=None):
+    model = model or json.loads(CONFIG.read_text())["model"]
     binary = shutil.which(binary)
     if not binary:
         raise ValueError("OpenCode executable not found")
@@ -135,7 +151,15 @@ def run(binary, user_answer=None):
             directory = Path(tmp)/label
             directory.mkdir()
             prompt = dump(request)
-            raw, stats = ask(binary, model, role, prompt, directory)
+            cache = checkpoint/(label+".json") if checkpoint else None
+            signature = hashlib.sha256((model+(SKILLS/role/"SKILL.md").read_text()+prompt).encode()).hexdigest()
+            previous = json.loads(cache.read_text()) if cache and cache.exists() else {}
+            if previous.get("signature") == signature:
+                raw, stats = previous["reply"], previous["stats"]
+            else:
+                raw, stats = ask(binary, model, role, prompt, directory)
+                if cache:
+                    save(cache, {"signature":signature,"reply":raw,"stats":stats})
             prompts[label] = prompt
             results[label] = raw
             usage.append(stats)
@@ -153,6 +177,9 @@ def run(binary, user_answer=None):
         if not isinstance(selection["question"], str) or not selection["question"].strip():
             raise ValueError("Missing Socratic question")
         print("Вопрос executor: "+selection["question"], flush=True)
+        wait_start = time.monotonic()
+        user_answer = input("Ответ исследователя (Enter — оставить открытым): ").strip() or None if interactive else None
+        wait_seconds = round(time.monotonic()-wait_start, 3) if interactive else 0
         decision = {"question": selection["question"], "researcher_answer": user_answer,
                     "basis": "Протокол исследования, согласованный до выпуска отчёта"}
         instructions = {k:(SKILLS/k/"SKILL.md").read_text() for k in chosen}
@@ -171,7 +198,8 @@ def run(binary, user_answer=None):
         for name in ("executor","checker"):
             key=f".opencode/skills/{name}/SKILL.md"
             sources[key] = (ROOT/key).read_text().splitlines()[5:]
-        sources[".opencode/opencode.json"] = [x.strip() for x in CONFIG.read_text().splitlines()]
+        sources[".opencode/opencode.json"] = [x.strip() for x in CONFIG.read_text().splitlines()
+                                              if x.strip().startswith(('"default_agent"', '"share"', '"mode"', '"prompt"'))]
         trace = {"selected_skills":chosen, "dialogue":decision, "executor":decision_result,
                  "python_verification":checked, "report_sha256":digest(REPORT),
                  "manifest_sha256":digest(WORK/"out/artifact_sha256.json"), "executor_calls":usage.copy()}
@@ -185,10 +213,16 @@ def run(binary, user_answer=None):
                    "Only ok/partial/missing. Each non-ok needs a specific gap in missing. For ok missing is ''. "
                    "Assess independently; automated checks, dialogue with a person and a teacher decision differ."}
         review = call("checker","checker",request)
-        validate(review, packet)
+        try:
+            validate(review, packet)
+        except (ValueError, KeyError, TypeError) as error:
+            review = call("checker_revision", "checker", {**request, "previous_response":review,
+                          "validation_error":str(error), "instruction":"Correct the cited error and return the full JSON."})
+            validate(review, packet)
         measurements = {"model":model,"client":"OpenCode "+subprocess.check_output([binary,"--version"], text=True).strip(),
                         "invocations":len(usage),"completed_model_steps":sum(len(c["steps"]) for c in usage),
-                        "elapsed_seconds":round(time.monotonic()-timer,3),"human_manual_seconds":None,"calls":usage,
+                        "elapsed_seconds":round(time.monotonic()-timer,3),"interactive_wait_seconds":wait_seconds,
+                        "model_call_seconds":round(sum(c["seconds"] for c in usage),3),"human_manual_seconds":None,"calls":usage,
                         "report_sha256":digest(REPORT), "scope":"Выпуск и проверка на готовых агрегатах"}
         for name, data in (("executor",trace),("evidence",packet),("replies",results),
                            ("prompts",prompts),("measurements",measurements)):
@@ -201,15 +235,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["verify","release","llm","check-review"])
     parser.add_argument("--opencode", default="opencode")
-    parser.add_argument("--answer-file", type=Path, help="Researcher's actual answer to the recorded methodological question")
+    parser.add_argument("--model", choices=["opencode/deepseek-v4.1-flash-free", "opencode-go/deepseek-v4.1-flash", "opencode/mimo-v2.6-flash-free", "local/Qwen3-4B"], help="Explicit OpenCode route for this limited run")
+    parser.add_argument("--checkpoint", type=Path, help="Reuse completed calls only for identical model, instructions and inputs")
+    parser.add_argument("--interactive", action="store_true", help="Pause for the researcher to answer the actual executor question")
     args = parser.parse_args()
     if args.action == "llm":
-        result = run(args.opencode, args.answer_file.read_text().strip() if args.answer_file else None)
+        result = run(args.opencode, args.interactive, args.model, args.checkpoint)
     elif args.action == "check-review":
         packet = json.loads((ARCHIVE/"evidence.json").read_text())
         if packet["report_sha256"] != digest(REPORT) or packet["manifest_sha256"] != digest(WORK/"out/artifact_sha256.json"):
             raise ValueError("Stale review")
-        review = parse_reply(json.loads((ARCHIVE/"replies.json").read_text())["checker"])
+        replies = json.loads((ARCHIVE/"replies.json").read_text())
+        review = parse_reply(replies.get("checker_revision", replies["checker"]))
         if review != json.loads((WORK/"report.json").read_text()):
             raise ValueError("Stored review differs from model reply")
         validate(review, packet)

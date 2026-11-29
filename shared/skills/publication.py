@@ -95,6 +95,7 @@ def notebook(bundle_path, execution_dir):
                                       f"payload = bytes.fromhex({payload.hex()!r})\n"
                                       f"assert hashlib.sha256(payload).hexdigest() == {checksum!r}\n"
                                       "b = json.loads(payload)\nb['passport']['sha256'], b['plan_sha256']")]
+    cells[1].metadata["jupyter"] = {"source_hidden": True}
     for title, expression in [
         ("Паспорт", "pd.DataFrame(b['passport']['columns'])"),
         ("Качество и знаменатели", "pd.DataFrame(b['quality']['columns']).T"),

@@ -43,7 +43,11 @@ def inspect(csv_path, plan_path=None):
     for col in header:
         series = raw[col]
         rule = rules.get(col, {})
-        coded = series.isin([str(x) for x in rule.get("missing_codes", [])])
+        codes = rule.get("missing_codes", [])
+        coded = series.isin([str(x) for x in codes])
+        numeric_codes = [x for x in codes if isinstance(x, (int, float)) and not isinstance(x, bool)]
+        if numeric_codes:
+            coded |= pd.to_numeric(series, errors="coerce").isin(numeric_codes)
         observed = series.mask(coded)
         numeric = pd.to_numeric(observed, errors="coerce").astype(float)
         is_numeric = col in features or col == target or "range" in rule or rule.get("type") == "numeric"
