@@ -6,21 +6,45 @@
   "agent": {
     "executor": {
       "mode": "primary",
-      "description": "Ведёт анализ HAB-01 после проверки паспорта",
+      "description": "Исследует таблицы и выпускает отчёты по агрегатам",
       "prompt": "{file:./skills/executor/SKILL.md}",
       "permission": {
         "bash": {
           "*": "deny",
           "python works/w1-hab/scripts/run_analysis.py*": "ask",
-          "python works/w1-hab/scripts/build_report.py": "ask"
+          "python works/w1-hab/scripts/build_report.py": "ask",
+          "python -m shared.skills *": "ask",
+          "python -m shared.skills.hab verify": "allow",
+          "python -m shared.skills.hab release": "allow"
         },
         "webfetch": "deny",
         "websearch": "deny",
         "task": "deny",
         "external_directory": "deny",
-        "read": { "*": "allow", "**/.env": "deny", "**/.env.*": "deny", "**/data/raw/**": "deny" },
-        "skill": { "*": "deny", "executor": "allow" },
-        "edit": { "*": "deny", "works/w1-hab/data/PASSPORT.md": "ask" }
+        "read": {
+          "*": "allow",
+          "**/.env": "deny",
+          "**/.env.*": "deny",
+          "**/data/raw/**": "deny"
+        },
+        "skill": {
+          "*": "deny",
+          "dataset-explore": "allow",
+          "data-passport": "allow",
+          "data-quality": "allow",
+          "statistical-analysis": "allow",
+          "predictive-modeling": "allow",
+          "cluster-analysis": "allow",
+          "research-ideas": "allow",
+          "analysis-visualization": "allow",
+          "research-notebook": "allow",
+          "analytical-report": "allow",
+          "executor": "allow"
+        },
+        "edit": {
+          "*": "deny",
+          "works/w1-hab/data/PASSPORT.md": "ask"
+        }
       }
     },
     "checker": {
@@ -28,18 +52,16 @@
       "description": "Проверяет артефакты HAB-01. Возвращает JSON без оценки",
       "prompt": "{file:./skills/checker/SKILL.md}",
       "permission": {
-        "bash": "deny",
-        "edit": "deny",
-        "webfetch": "deny",
-        "websearch": "deny",
-        "task": "deny",
-        "external_directory": "deny",
-        "skill": { "*": "deny", "checker": "allow" },
+        "*": "deny",
+        "skill": {
+          "*": "deny",
+          "checker": "allow"
+        },
         "read": {
-          "*": "allow",
-          "**/.env": "deny",
-          "**/.env.*": "deny",
-          "**/data/raw/**": "deny"
+          "*": "deny",
+          "works/w1-hab/report/report.html": "allow",
+          "works/w1-hab/review/skills-run/evidence.json": "allow",
+          "shared/rubric/practice-v1.json": "allow"
         }
       }
     }
