@@ -163,7 +163,7 @@ def run(binary, interactive=False, model=None, checkpoint=None):
         raise ValueError("OpenCode executable not found")
     checked = verify(WORK)
     sources = excerpts()
-    results, usage, prompts = {}, [], {}
+    results, usage, prompts, reused = {}, [], {}, []
     timer = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="hab-opencode-") as tmp:
         def call(label, role, request):
@@ -175,6 +175,7 @@ def run(binary, interactive=False, model=None, checkpoint=None):
             previous = json.loads(cache.read_text()) if cache and cache.exists() else {}
             if previous.get("signature") == signature:
                 raw, stats = previous["reply"], previous["stats"]
+                reused.append(label)
             else:
                 raw, stats = ask(binary, model, role, prompt, directory)
                 if cache:
@@ -248,7 +249,7 @@ def run(binary, interactive=False, model=None, checkpoint=None):
                           "validation_error":str(error), "instruction":"Correct the cited error and return the full JSON."})
             validate(review, packet)
         measurements = {"model":model,"client":"OpenCode "+subprocess.check_output([binary,"--version"], text=True).strip(),
-                        "invocations":len(usage),"completed_model_steps":sum(len(c["steps"]) for c in usage),
+                        "invocations":len(usage),"reused_checkpoints":reused,"completed_model_steps":sum(len(c["steps"]) for c in usage),
                         "elapsed_seconds":round(time.monotonic()-timer,3),"interactive_wait_seconds":wait_seconds,
                         "model_call_seconds":round(sum(c["seconds"] for c in usage),3),"human_manual_seconds":None,"calls":usage,
                         "report_sha256":digest(REPORT), "scope":"Выпуск и проверка на готовых агрегатах"}
