@@ -3,22 +3,15 @@ import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 from sklearn.dummy import DummyClassifier, DummyRegressor
-from sklearn.linear_model import LogisticRegression, Ridge
 from sklearn.metrics import mean_absolute_error, roc_auc_score, root_mean_squared_error
 from sklearn.model_selection import KFold, StratifiedKFold, cross_val_score, train_test_split
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
 
+from src.common.methods import population_model
 from src.nhanes.cohort import BINARY, BLOCKS, CONTROLS, FEATURES, OUTCOMES, SEED
 
 ALL = FEATURES + CONTROLS
 N_PERM = 64
 N_BOOT = 400
-
-
-def population_model(binary, seed):
-    estimator = LogisticRegression(max_iter=2000, random_state=seed) if binary else Ridge(alpha=1.0)
-    return make_pipeline(StandardScaler(), estimator)
 
 
 def loss(y, prediction, binary):

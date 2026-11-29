@@ -6,6 +6,7 @@ import pandas as pd
 from scipy import stats
 
 from src.common.values import direction, from_code, keep_range
+from src.common.methods import rank_correlations
 from src.inputs import MANIFEST
 
 N_BOOT_SPEARMAN = 5000
@@ -33,14 +34,6 @@ AI_FIELDS = [
     ("ipaq", "total_met", "MET‑мин/нед.", "Суммарная активность IPAQ по самоотчёту", "отрицательное значение"),
     ("osq", "insomnia_score", "баллы 9–45", "Подшкала бессонницы Oviedo Sleep Questionnaire", "вне 9–45"),
 ]
-
-def rank_correlations(x, y):
-    xr, yr = stats.rankdata(x, axis=-1), stats.rankdata(y, axis=-1)
-    xr -= xr.mean(axis=-1, keepdims=True)
-    yr -= yr.mean(axis=-1, keepdims=True)
-    numerator = np.sum(xr * yr, axis=-1)
-    denominator = np.sqrt(np.sum(xr**2, axis=-1) * np.sum(yr**2, axis=-1))
-    return np.divide(numerator, denominator, out=np.full_like(numerator, np.nan), where=denominator > 0)
 
 def spearman_boot(frame, predictor, outcome, seed):
     pairs = frame[[predictor, outcome]].dropna()
