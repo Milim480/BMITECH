@@ -236,3 +236,7 @@ HAB-01_results.zip
 /data/raw/
 works/*/.out.lock
 works/*/.venv-hab/
+
+# Local LLM credentials (OpenCode config contains provider IDs only).
+.opencode/auth.json
+.opencode/credentials.json

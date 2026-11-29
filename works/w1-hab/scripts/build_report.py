@@ -1,4 +1,4 @@
-"""Build the working HTML from integrated aggregate tables. Final Skill review is separate."""
+"""Render the two HAB audiences from the same verified aggregate tables."""
 import argparse
 import json
 from html import escape
@@ -69,9 +69,14 @@ def build(out, report):
     block_table = table(["Блок", "ΔAUC", "95% CI", "Знаки β"], [(BLOCK_NAMES[r.block], number(r.importance),
                         ci(r.ci_low, r.ci_high), r.direction) for r in main.itertuples()])
     contrasts = metrics["leader_contrast"]
+    comparison = csv("source_comparison")
+    stress = comparison[comparison.block == "stress"]
+    contrast_table = table(["Источник", "Поле", "Исход", "Метод", "Оценка", "95% CI", "Единица", "n"],
+                           [(r.source, r.variables, r.comparison_outcome, r.method, number(r.estimate),
+                             ci(r.ci_low, r.ci_high), r.unit, r.n) for r in stress.itertuples()])
     methods = """<h3>Традиционный способ</h3><p>Аналитик сверяет кодбуки и ключи, программирует преобразования,
 проверяет разбиения и пересчитывает таблицы. Второй участник независимо сверяет числа и формулировки.
-Для текущего прогона команда не замеряла ручное время или расход токенов. Этап Skills добавит проверку отчёта агентом.</p>"""
+Ручное время команды не измерялось. Продолжительность вызовов агента и расход токенов для выпуска и проверки приведены в журнале <code>review/skills-run/measurements.json</code>. Сопоставление скорости требует одинаковой задачи и отдельного ручного замера.</p>"""
     files = ["metrics.json", "factors.csv", "correlations.csv", "source_comparison.csv", "cluster_profiles.csv",
              "clustering_metrics.json", "hypotheses.csv", "model_sensitivity.csv", "artifact_sha256.json"]
     references = " · ".join(f'<a href="{link(out/name)}">{name}</a>' for name in files)
@@ -79,13 +84,15 @@ def build(out, report):
     return f"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HAB-01 · Привычки и здоровье</title><style>{STYLE}</style><body><main>
 <nav><a href="#defense">Для защиты</a> · <a href="#engineering">Методы и результаты</a></nav>
-<section id="defense" class="hero"><p>HAB-01 · аналитическая версия до проверки Skill</p><h1>{escape(title)}</h1>
+<section id="defense" class="hero"><p>HAB-01 · результаты исследования</p><h1>{escape(title)}</h1>
 <p>NHANES, 2017 — март 2020. Исход — когда-либо сообщал врачу о трудностях со сном. Измерение психического
 самочувствия основано на восьми вопросах о депрессивных симптомах. Прямой уровень стресса в модель не входит.</p>
 <div class="kpis"><p><b data-metric="model_auc">{number(metrics['model_auc'])}</b> ROC AUC на тесте</p>
 <p><b>{metrics['n_test']}</b> участников в тесте</p><p><b>{number(first.importance)}</b> падение AUC при перестановке ведущего блока</p></div>
 <img src="{img}" alt="Перестановочная важность четырёх блоков и 95% интервалы"><p>Интервал ведущего блока {ci(first.ci_low,first.ci_high)}.
-Разность двух первых блоков {number(contrasts['gap'])}, интервал {ci(contrasts['ci_low'],contrasts['ci_high'])}.</p></section>
+Разность двух первых блоков {number(contrasts['gap'])}, интервал {ci(contrasts['ci_low'],contrasts['ci_high'])}.</p>
+<p>В BRFSS дни плохого психического самочувствия сопоставлены с ИМТ по самоотчёту. В AI4FoodDB связь сообщения
+о стрессе с измеренным ИМТ при первом визите неопределённа. У этих сравнений другие шкалы и исходы.</p></section>
 <section id="engineering"><h2>Инженерная подача</h2><p>Основная выборка n={metrics['n']}. Seed {metrics['seed']}.
 Стандартизация внутри Pipeline, пять фолдов на train. Для регрессий меньшее RMSE означает меньшую ошибку
 (ИМТ в кг/м², давление в мм рт. ст., пульс в уд/мин).</p>{score_table}<h3>Блоки в основной модели</h3>{block_table}
@@ -97,6 +104,7 @@ def build(out, report):
 в AI4FoodDB — ранговые связи по визитам испанской когорты. Шкалы и выборки различаются.
 Для NHANES выводы ограничены отобранной выборкой; интервалы не учитывают страты и PSU.
 Однодневный рацион, самоотчёты и совпадение измерений по времени ограничивают интерпретацию. Связь не равна причинности.</p>
+<h3>Психоэмоциональный блок в трёх выборках</h3>{contrast_table}
 {methods}<p>{references}</p><p><a href="{link(WORK/'spec.md')}">Протокол исследования</a> ·
 <a href="{link(WORK/'data/PASSPORT.md')}">Паспорта данных</a></p></section></main></body></html>"""
 
