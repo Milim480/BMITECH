@@ -221,8 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
-.env
-works/*/data/raw/
+.env.local
+.env.*.local
 
 # w1-hab: данные не коммитим
 works/*/data/raw/
@@ -230,3 +230,9 @@ works/*/data/interim/
 works/*/data/processed/
 works/*/.venv/
 works/*/__pycache__/
+
+.hab-cache/
+HAB-01_results.zip
+/data/raw/
+works/*/.out.lock
+works/*/.venv-hab/

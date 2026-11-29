@@ -1,0 +1,27 @@
+{
+  "target": "obesity: BMI >= 30 kg/m²",
+  "scope": "NHANES 2017–March 2020; weighted logistic regression",
+  "n_before_model_filter": 9606,
+  "n_model": 7654,
+  "n_train": 5740,
+  "n_test": 1914,
+  "prevalence_train": 0.42421602787456447,
+  "prevalence_test": 0.42424242424242425,
+  "seed": 42,
+  "roc_auc_test": 0.6101010695171578,
+  "roc_auc_baseline_test": 0.5,
+  "balanced_accuracy_test": 0.5796020868363747,
+  "model": "median imputation + missingness indicators + scaling + weighted logistic regression",
+  "warning": "Permutation importance measures predictive association on this test split, not causality.",
+  "stability_seed": 31415,
+  "stability_roc_auc_test": 0.6142546422599917,
+  "cleaning_log": {
+    "n_merged": 15560,
+    "n_adults": 9693,
+    "n_excluded_pregnant": 87,
+    "n_activity_nulled": 44,
+    "n_flag_extreme": 263,
+    "n_final": 9606,
+    "n_seqn_dup": 0
+  }
+}

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 
-from src.common.paths import NHANES_PROCESSED, OUT
+from src.common.paths import NHANES_PROCESSED, OUT as PROJECT_OUT
 from src.nhanes.cleaning import apply_cleaning, build_analytic, build_passport, quality_checks
 from src.nhanes.merging import TABLE_NAMES, merge_cardinality, merge_tables
 from src.nhanes.modeling import ModelConfig, fit_obesity_model
+
+
+OUT = PROJECT_OUT / "legacy_obesity"
 
 
 def main() -> None:
@@ -37,7 +40,7 @@ def main() -> None:
         json.dump(main_metrics, fh, ensure_ascii=False, indent=2)
     factors.to_csv(OUT / "factors.csv", index=False)
     stable_factors.to_csv(OUT / "factors_seed_31415.csv", index=False)
-    print("Готово. Проверьте out/metrics.json и out/factors.csv перед интерпретацией.")
+    print("Готово. Проверьте out/legacy_obesity/metrics.json и out/legacy_obesity/factors.csv перед интерпретацией.")
 
 
 if __name__ == "__main__":

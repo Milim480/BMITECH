@@ -1,0 +1,114 @@
+"""Build the working HTML from integrated aggregate tables. Final Skill review is separate."""
+import argparse
+import json
+from html import escape
+from pathlib import Path
+import sys
+
+import pandas as pd
+
+WORK = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(WORK))
+from src.nhanes.cohort import BLOCK_NAMES, NAMES
+
+STYLE = """
+:root{font:16px/1.55 system-ui,sans-serif;color:#16302d;background:#eff5f2}
+body{margin:0} main{max-width:72rem;margin:auto;padding:2rem 1rem}
+nav{display:flex;flex-wrap:wrap;gap:1.3rem;margin-bottom:1rem}
+a{color:#086a63} a:focus-visible,summary:focus-visible{outline:3px solid #e2a942}
+section{padding:clamp(1rem,4vw,3rem);background:white;border:1px solid #b7cdc7;border-radius:1rem;margin-bottom:1.6rem}
+.hero{background:#103a34;color:#f4fbf9} .hero h1{font-size:clamp(1.6rem,4vw,3rem);line-height:1.14;max-width:24ch}
+.hero a{color:#afe9d4} h2{font-size:1.8rem;margin-top:0} h3{margin:1.6rem 0 .5rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:1.1rem;margin:1.6rem 0}
+.kpis div{border-top:1px solid #76a397;padding:.55rem 0} .kpis strong{display:block;font-size:2.25rem;color:#aae6bc}
+figure{margin:1.2rem 0} img{max-width:100%;height:auto;border-radius:.5rem}
+.scroll{overflow:auto} table{width:100%;border-collapse:collapse;font-size:.88rem}
+th,td{vertical-align:top;text-align:left;padding:.5rem .65rem;border-bottom:1px solid #d0e1dc}
+th{background:#e4f1eb} tr:nth-child(even){background:#f5f9f7}
+.hero th{background:#26574e} .hero tr:nth-child(even){background:#19463e}
+.hero th,.hero td{border-color:#54786f} summary{cursor:pointer;font-weight:650}
+td{overflow-wrap:anywhere} @media print{section{border:0} .hero{background:white;color:#16302d} .hero .kpis strong,.hero a{color:#086a63} .hero th,.hero tr:nth-child(even){background:#eef5f2}}
+"""
+
+
+def number(value, digits=3, signed=False):
+    pattern = f"{'+' if signed else ''}.{digits}f"
+    return format(float(value), pattern).replace(".", ",").replace("-", "−")
+
+
+def ci(low, high):
+    return f"[{number(low)} | {number(high)}]"
+
+
+def table(headers, rows):
+    th = "".join(f'<th scope="col">{escape(str(t))}</th>' for t in headers)
+    tb = "".join("<tr>" + "".join(f"<td>{escape(str(t))}</td>" for t in row) + "</tr>"
+                 for row in rows)
+    return f'<div class="scroll"><table><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table></div>'
+
+
+def build(out, report):
+    import os
+    def link(path):
+        return escape(Path(os.path.relpath(path, report.parent)).as_posix(), quote=True)
+    def csv(name):
+        return pd.read_csv(out / (name + ".csv"))
+    metrics = json.loads((out/"metrics.json").read_text())
+    clusters = json.loads((out/"clustering_metrics.json").read_text())
+    factors = csv("factors")
+    main = factors.loc[factors.outcome == metrics["target"]].sort_values("importance", ascending=False)
+    first = main.iloc[0]
+    title = f"Ведущий блок для сообщения врачу о трудностях сна — {BLOCK_NAMES[first.block]}"
+    best = next(r for r in clusters["candidates"] if r["k"] == clusters["selected_k"])
+    scores = []
+    for target, row in metrics["outcomes"].items():
+        key = row["metric"]
+        scores.append((NAMES[target][0], row["n_test"], key.upper(), number(row["baseline_"+key]),
+                       number(row["control_"+key]), number(row["model_"+key]), number(row["cv_"+key+"_mean"])))
+    score_table = table(["Исход", "n теста", "Метрика", "Baseline", "Возраст и пол", "Все признаки", "CV на train"], scores)
+    block_table = table(["Блок", "ΔAUC", "95% CI", "Знаки β"], [(BLOCK_NAMES[r.block], number(r.importance),
+                        ci(r.ci_low, r.ci_high), r.direction) for r in main.itertuples()])
+    contrasts = metrics["leader_contrast"]
+    methods = """<h3>Традиционный способ</h3><p>Аналитик сверяет кодбуки и ключи, программирует преобразования,
+проверяет разбиения и пересчитывает таблицы. Второй участник независимо сверяет числа и формулировки.
+Для текущего прогона команда не замеряла ручное время или расход токенов. Этап Skills добавит проверку отчёта агентом.</p>"""
+    files = ["metrics.json", "factors.csv", "correlations.csv", "source_comparison.csv", "cluster_profiles.csv",
+             "clustering_metrics.json", "hypotheses.csv", "model_sensitivity.csv", "artifact_sha256.json"]
+    references = " · ".join(f'<a href="{link(out/name)}">{name}</a>' for name in files)
+    img = link(out/"figures/block_importance.png")
+    return f"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HAB-01 · Привычки и здоровье</title><style>{STYLE}</style><body><main>
+<nav><a href="#defense">Для защиты</a> · <a href="#engineering">Методы и результаты</a></nav>
+<section id="defense" class="hero"><p>HAB-01 · аналитическая версия до проверки Skill</p><h1>{escape(title)}</h1>
+<p>NHANES, 2017 — март 2020. Исход — когда-либо сообщал врачу о трудностях со сном. Измерение психического
+самочувствия основано на восьми вопросах о депрессивных симптомах. Прямой уровень стресса в модель не входит.</p>
+<div class="kpis"><p><b data-metric="model_auc">{number(metrics['model_auc'])}</b> ROC AUC на тесте</p>
+<p><b>{metrics['n_test']}</b> участников в тесте</p><p><b>{number(first.importance)}</b> падение AUC при перестановке ведущего блока</p></div>
+<img src="{img}" alt="Перестановочная важность четырёх блоков и 95% интервалы"><p>Интервал ведущего блока {ci(first.ci_low,first.ci_high)}.
+Разность двух первых блоков {number(contrasts['gap'])}, интервал {ci(contrasts['ci_low'],contrasts['ci_high'])}.</p></section>
+<section id="engineering"><h2>Инженерная подача</h2><p>Основная выборка n={metrics['n']}. Seed {metrics['seed']}.
+Стандартизация внутри Pipeline, пять фолдов на train. Для регрессий меньшее RMSE означает меньшую ошибку
+(ИМТ в кг/м², давление в мм рт. ст., пульс в уд/мин).</p>{score_table}<h3>Блоки в основной модели</h3>{block_table}
+<p>Перестановки совместные внутри блока. 95% интервалы получены по {metrics['n_bootstrap']} повторным выборкам test
+при фиксированной обученной модели. Mixed означает разные знаки коэффициентов у признаков блока.</p>
+<h3>Группы привычек</h3><p>При n={clusters['n']} лучший silhouette {number(best['silhouette'])} при k={best['k']};
+минимальный ARI трёх повторов {number(best['ari_min'])}. Исходы использованы для описания готовых групп.</p>
+<h3>Сопоставление источников и ограничения</h3><p>В BRFSS анализируются взвешенные связи с ИМТ по самоотчёту,
+в AI4FoodDB — ранговые связи по визитам испанской когорты. Шкалы и выборки различаются.
+Для NHANES выводы ограничены отобранной выборкой; интервалы не учитывают страты и PSU.
+Однодневный рацион, самоотчёты и совпадение измерений по времени ограничивают интерпретацию. Связь не равна причинности.</p>
+{methods}<p>{references}</p><p><a href="{link(WORK/'spec.md')}">Протокол исследования</a> ·
+<a href="{link(WORK/'data/PASSPORT.md')}">Паспорта данных</a></p></section></main></body></html>"""
+
+
+def render(out, report):
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text(build(out, report), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=WORK / "out")
+    parser.add_argument("--output", type=Path, default=WORK / "report/report.html")
+    args = parser.parse_args()
+    render(args.out.resolve(), args.output.resolve())

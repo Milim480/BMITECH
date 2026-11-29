@@ -15,5 +15,8 @@
   "DS6_VitalSigns/vital_signs.csv": "0c1ee23829b54f9c3d08a6cdcac9ee093a9c79e587d4f84b5bb30e9e72f62f2c",
   "DS9_EmotionalState/DASS-21.csv": "99e7af0a07f36c7d7886a96727745279d210f50ca595662da6c9ccaed312f0a1",
   "DS7_PhysicalActivity/IPAQ.csv": "d05e5dbfc583e9e12c69fe8546f7ad55b60cf828a44c11fb1c7dfefc912c573c",
-  "DS8_SleepActivity/OviedoSleepQuestionnaire.csv": "c17dd31103e0f1e5fc25a86b0100e7e0c16865d54c6bda6645cc835fbc08763c"
+  "DS8_SleepActivity/OviedoSleepQuestionnaire.csv": "c17dd31103e0f1e5fc25a86b0100e7e0c16865d54c6bda6645cc835fbc08763c",
+  "FPED_DR1TOT_1720_sas.EXE": "bbc120c717f515c2c684006fac8e6777110b1637334b898a9a662a88853121b2",
+  "fped_dr1tot_1720.sas7bdat": "d09b477609adc1b7aeeb130929396ae80dc3d6224ff9655cfa01076503196ad6",
+  "BRFSS_2024_Codebook.zip": "06c1c0e9c384d70c5b204e7869b1b1ad3f402a37a730c1d9a1f5aeee94fd1918"
 }

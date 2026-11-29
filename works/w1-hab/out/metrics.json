@@ -1,44 +1,32 @@
 {
   "task": "HAB-01",
-  "artifact_version": "2.0",
-  "source": "NHANES 2017–March 2020 pre-pandemic",
+  "artifact_version": "3.0",
+  "target": "sleep_trouble",
+  "outcome": "sleep_trouble",
   "seed": 42,
-  "target": "sleep_disorder",
-  "target_definition": "Сообщал врачу о проблемах со сном",
-  "n": 6608,
-  "n_train": 5286,
+  "n": 6607,
+  "n_train": 5285,
   "n_test": 1322,
-  "class_balance": 0.29101089588377727,
+  "metric": "auc",
   "baseline_auc": 0.5,
-  "control_auc": 0.5751320184617944,
-  "model_auc": 0.707350067221999,
+  "control_auc": 0.5922535308874689,
+  "model_auc": 0.7122482640092033,
+  "class_balance": 0.2910549417284698,
   "cv_auc_folds": [
-    0.7217662337662338,
-    0.7010206297502715,
-    0.738914223669924,
-    0.7080566296187124,
-    0.7156901843150174
+    0.6930149289962375,
+    0.7139996185390044,
+    0.734299412203284,
+    0.7067882736156352,
+    0.7161606948968513
   ],
-  "cv_auc_mean": 0.7170895802240318,
-  "cv_auc_std": 0.014490943937254263,
-  "cv_auc_control_mean": 0.5924862784703298,
-  "cv": {
-    "folds": 5,
-    "partition": "training_only",
-    "stratified": true,
-    "shuffle": true
-  },
-  "model": "StandardScaler + L2 LogisticRegression",
-  "beta_ci": {
-    "method": "percentile bootstrap, training participants and logistic refit",
-    "resamples": 1000,
-    "scale": "one SD in original training partition"
-  },
-  "importance_ci": {
-    "method": "stratified percentile bootstrap of hold-out for fixed fitted model",
-    "resamples": 600,
-    "permutations_point": 64,
-    "permutations_per_resample": 6
+  "cv_auc_mean": 0.7128525856502025,
+  "cv_auc_std": 0.015021103008824921,
+  "leader_contrast": {
+    "first": "stress",
+    "second": "diet",
+    "gap": 0.11972528205519128,
+    "ci_low": 0.0876497479752548,
+    "ci_high": 0.1465177849542844
   },
   "data_sha256": {
     "P_DEMO.xpt": "2e46c6c26bf77cd8989f64011ace12cbf42c0f3e03414eb59acc5328c8f87913",
@@ -57,142 +45,265 @@
     "DS6_VitalSigns/vital_signs.csv": "0c1ee23829b54f9c3d08a6cdcac9ee093a9c79e587d4f84b5bb30e9e72f62f2c",
     "DS9_EmotionalState/DASS-21.csv": "99e7af0a07f36c7d7886a96727745279d210f50ca595662da6c9ccaed312f0a1",
     "DS7_PhysicalActivity/IPAQ.csv": "d05e5dbfc583e9e12c69fe8546f7ad55b60cf828a44c11fb1c7dfefc912c573c",
-    "DS8_SleepActivity/OviedoSleepQuestionnaire.csv": "c17dd31103e0f1e5fc25a86b0100e7e0c16865d54c6bda6645cc835fbc08763c"
+    "DS8_SleepActivity/OviedoSleepQuestionnaire.csv": "c17dd31103e0f1e5fc25a86b0100e7e0c16865d54c6bda6645cc835fbc08763c",
+    "FPED_DR1TOT_1720_sas.EXE": "bbc120c717f515c2c684006fac8e6777110b1637334b898a9a662a88853121b2",
+    "fped_dr1tot_1720.sas7bdat": "d09b477609adc1b7aeeb130929396ae80dc3d6224ff9655cfa01076503196ad6",
+    "BRFSS_2024_Codebook.zip": "06c1c0e9c384d70c5b204e7869b1b1ad3f402a37a730c1d9a1f5aeee94fd1918"
   },
+  "spec_sha256": "518f5dd5887b62a430ffba402584c9a4eca56bef09012aa658068cd3dc3c6ae9",
   "outcomes": {
-    "sleep_disorder": {
-      "n": 6608,
-      "n_train": 5286,
+    "sleep_trouble": {
+      "outcome": "sleep_trouble",
+      "seed": 42,
+      "n": 6607,
+      "n_train": 5285,
       "n_test": 1322,
-      "class_balance": 0.29101089588377727,
+      "metric": "auc",
       "baseline_auc": 0.5,
-      "control_auc": 0.5751320184617944,
-      "model_auc": 0.707350067221999,
+      "control_auc": 0.5922535308874689,
+      "model_auc": 0.7122482640092033,
+      "class_balance": 0.2910549417284698,
       "cv_auc_folds": [
-        0.7217662337662338,
-        0.7010206297502715,
-        0.738914223669924,
-        0.7080566296187124,
-        0.7156901843150174
+        0.6930149289962375,
+        0.7139996185390044,
+        0.734299412203284,
+        0.7067882736156352,
+        0.7161606948968513
       ],
-      "cv_auc_mean": 0.7170895802240318,
-      "cv_auc_std": 0.014490943937254263,
-      "cv_auc_control_mean": 0.5924862784703298,
-      "definition": "Сообщал врачу о проблемах со сном"
+      "cv_auc_mean": 0.7128525856502025,
+      "cv_auc_std": 0.015021103008824921,
+      "leader_contrast": {
+        "first": "stress",
+        "second": "diet",
+        "gap": 0.11972528205519128,
+        "ci_low": 0.0876497479752548,
+        "ci_high": 0.1465177849542844
+      }
     },
     "obesity": {
-      "n": 6554,
-      "n_train": 5243,
+      "outcome": "obesity",
+      "seed": 42,
+      "n": 6553,
+      "n_train": 5242,
       "n_test": 1311,
-      "class_balance": 0.43317058285016785,
+      "metric": "auc",
       "baseline_auc": 0.5,
-      "control_auc": 0.5161223058404261,
-      "model_auc": 0.6043447766003829,
+      "control_auc": 0.5117457774913275,
+      "model_auc": 0.6164388755141887,
+      "class_balance": 0.43323668548756294,
       "cv_auc_folds": [
-        0.6425537425537425,
-        0.6368341169066746,
-        0.6269351793580868,
-        0.6231626099467509,
-        0.6021670448983224
+        0.6176231176231177,
+        0.6264502276681598,
+        0.6387071893679823,
+        0.6201070914727302,
+        0.6172258562126404
       ],
-      "cv_auc_mean": 0.6263305387327155,
-      "cv_auc_std": 0.015554688152118332,
-      "cv_auc_control_mean": 0.5293703526613607,
-      "definition": "Измеренный ИМТ ≥30"
+      "cv_auc_mean": 0.624022696468926,
+      "cv_auc_std": 0.009000150676309592,
+      "leader_contrast": {
+        "first": "diet",
+        "second": "activity",
+        "gap": 0.03683180636646255,
+        "ci_low": 0.0101547246128181,
+        "ci_high": 0.05948727639502331
+      }
     },
-    "hypertension": {
-      "n": 6230,
-      "n_train": 4984,
-      "n_test": 1246,
-      "class_balance": 0.44125200642054574,
+    "raised_bp": {
+      "outcome": "raised_bp",
+      "seed": 42,
+      "n": 6223,
+      "n_train": 4978,
+      "n_test": 1245,
+      "metric": "auc",
       "baseline_auc": 0.5,
-      "control_auc": 0.6916366248693835,
-      "model_auc": 0.6886912225705328,
+      "control_auc": 0.6610752569980947,
+      "model_auc": 0.6665044071771036,
+      "class_balance": 0.4412662702876426,
       "cv_auc_folds": [
-        0.6870246450138731,
-        0.6725110168108372,
-        0.6545413742451445,
-        0.6459156193895871,
-        0.6606740470221616
+        0.6774730215827338,
+        0.6579831589274036,
+        0.6635858385509747,
+        0.6821340194359318,
+        0.6700357254060078
       ],
-      "cv_auc_mean": 0.6641333404963208,
-      "cv_auc_std": 0.016047236313248114,
-      "cv_auc_control_mean": 0.6571513852758971,
-      "definition": "Измеренное АД: САД ≥130 или ДАД ≥80"
+      "cv_auc_mean": 0.6702423527806103,
+      "cv_auc_std": 0.009853096184183232,
+      "leader_contrast": {
+        "first": "diet",
+        "second": "stress",
+        "gap": 0.01329775401461386,
+        "ci_low": 0.0021306590177892896,
+        "ci_high": 0.024469232634745246
+      }
     },
-    "high_pulse": {
-      "n": 5685,
-      "n_train": 4548,
-      "n_test": 1137,
-      "class_balance": 0.18346525945470538,
+    "pulse80": {
+      "outcome": "pulse80",
+      "seed": 42,
+      "n": 5679,
+      "n_train": 4543,
+      "n_test": 1136,
+      "metric": "auc",
       "baseline_auc": 0.5,
-      "control_auc": 0.5941650511466755,
-      "model_auc": 0.6337238079524831,
+      "control_auc": 0.5800209555958151,
+      "model_auc": 0.6034024455077086,
+      "class_balance": 0.1836590949110759,
       "cv_auc_folds": [
-        0.6155817570780376,
-        0.6203447747842136,
-        0.614340632328882,
-        0.5794888842043815,
-        0.6231822070145424
+        0.6177671610955986,
+        0.6287425149700598,
+        0.6126668495892313,
+        0.6305004384113273,
+        0.6224716558785264
       ],
-      "cv_auc_mean": 0.6105876510820114,
-      "cv_auc_std": 0.017748123607340904,
-      "cv_auc_control_mean": 0.5635593280590837,
-      "definition": "Измеренный пульс ≥80 уд/мин"
+      "cv_auc_mean": 0.6224297239889488,
+      "cv_auc_std": 0.007450549121059023,
+      "leader_contrast": {
+        "first": "diet",
+        "second": "activity",
+        "gap": 0.02136440090738767,
+        "ci_low": -0.009286098938628414,
+        "ci_high": 0.05292064315441935
+      }
+    },
+    "bmi": {
+      "outcome": "bmi",
+      "seed": 42,
+      "n": 6553,
+      "n_train": 5242,
+      "n_test": 1311,
+      "metric": "rmse",
+      "baseline_rmse": 7.449705440857548,
+      "baseline_mae": 5.589128979657645,
+      "control_rmse": 7.423116674868889,
+      "control_mae": 5.583874712567673,
+      "model_rmse": 7.18757361054189,
+      "model_mae": 5.430837440882518,
+      "cv_rmse_folds": [
+        7.149996014716334,
+        7.47738801551455,
+        7.282347288334727,
+        7.59464855734335,
+        7.183851559974577
+      ],
+      "cv_rmse_mean": 7.337646287176708,
+      "cv_rmse_std": 0.19202951573404747,
+      "leader_contrast": {
+        "first": "diet",
+        "second": "activity",
+        "gap": 0.07210067926353947,
+        "ci_low": -0.009312742116236604,
+        "ci_high": 0.17908365535303453
+      }
+    },
+    "sbp": {
+      "outcome": "sbp",
+      "seed": 42,
+      "n": 6223,
+      "n_train": 4978,
+      "n_test": 1245,
+      "metric": "rmse",
+      "baseline_rmse": 18.839510799395025,
+      "baseline_mae": 14.753231460729753,
+      "control_rmse": 17.033536236743497,
+      "control_mae": 13.109708408307863,
+      "model_rmse": 17.01288867485368,
+      "model_mae": 13.088860201991778,
+      "cv_rmse_folds": [
+        16.83675958047117,
+        16.996997242955082,
+        16.55871160546209,
+        17.102623283501032,
+        16.572475338976968
+      ],
+      "cv_rmse_mean": 16.81351341027327,
+      "cv_rmse_std": 0.24536428612958597,
+      "leader_contrast": {
+        "first": "diet",
+        "second": "activity",
+        "gap": 0.1806712407652853,
+        "ci_low": 0.031569542546054576,
+        "ci_high": 0.30173641524702466
+      }
+    },
+    "dbp": {
+      "outcome": "dbp",
+      "seed": 42,
+      "n": 6223,
+      "n_train": 4978,
+      "n_test": 1245,
+      "metric": "rmse",
+      "baseline_rmse": 11.525994678699426,
+      "baseline_mae": 9.006461845776032,
+      "control_rmse": 11.476232515329801,
+      "control_mae": 8.937065105528452,
+      "model_rmse": 11.44807964450292,
+      "model_mae": 8.860844519035032,
+      "cv_rmse_folds": [
+        11.054618976227138,
+        11.260499382828833,
+        11.109736616696505,
+        11.353667531624843,
+        10.92960561781513
+      ],
+      "cv_rmse_mean": 11.14162562503849,
+      "cv_rmse_std": 0.16780367225822562,
+      "leader_contrast": {
+        "first": "diet",
+        "second": "sleep",
+        "gap": 0.1680357088364417,
+        "ci_low": 0.055057477056801044,
+        "ci_high": 0.2611421779439843
+      }
+    },
+    "pulse": {
+      "outcome": "pulse",
+      "seed": 42,
+      "n": 5679,
+      "n_train": 4543,
+      "n_test": 1136,
+      "metric": "rmse",
+      "baseline_rmse": 11.277960267043012,
+      "baseline_mae": 8.96858943207266,
+      "control_rmse": 11.104401636095014,
+      "control_mae": 8.748601167556906,
+      "model_rmse": 10.990576790938908,
+      "model_mae": 8.663610937191443,
+      "cv_rmse_folds": [
+        11.015382739014848,
+        10.689731069653723,
+        11.770001987803976,
+        11.17686090653711,
+        11.245188958110187
+      ],
+      "cv_rmse_mean": 11.179433132223968,
+      "cv_rmse_std": 0.39364408409172824,
+      "leader_contrast": {
+        "first": "activity",
+        "second": "stress",
+        "gap": 0.059881559815773144,
+        "ci_low": 0.0025024316426780933,
+        "ci_high": 0.12917760191969396
+      }
     }
   },
-  "rows_raw": 15560,
-  "feature_count": 13,
-  "nhanes_flow": [
-    {
-      "step": "Все участники",
-      "n": 15560
-    },
-    {
-      "step": "Возраст ≥20 и известен код пола",
-      "n": 9232
-    },
-    {
-      "step": "Беременность не подтверждена",
-      "n": 9145
-    },
-    {
-      "step": "Надёжное интервью о рационе",
-      "n": 7630
-    },
-    {
-      "step": "Выбранный диапазон энергии",
-      "n": 7043
-    },
-    {
-      "step": "Полные данные по 13 признакам",
-      "n": 6610
-    }
-  ],
-  "brfss_definition": "Adult respondents in reporting states/DC with positive design weight",
-  "brfss_module_states": [
-    "Alaska",
-    "California",
-    "Maine",
-    "Michigan",
-    "Minnesota",
-    "New Mexico",
-    "New York",
-    "North Carolina",
-    "Oregon",
-    "Utah",
-    "West Virginia"
-  ],
-  "ai4fooddb_bootstrap_resamples": 5000,
+  "primary_population": "NHANES 2017–March 2020, selected complete respondents aged 20+",
+  "design": "Unweighted sample associations; participant bootstrap conditional on fitted model",
+  "n_permutations": 64,
+  "n_bootstrap": 400,
+  "permutations_per_bootstrap": 6,
+  "correlation_bootstrap": 400,
+  "ai4food_bootstrap": 5000,
+  "secondary_seed": 31415,
+  "python": "3.12.13",
   "software": {
-    "python": "3.12.14",
     "numpy": "2.3.5",
     "pandas": "2.2.3",
     "scipy": "1.17.0",
     "scikit-learn": "1.8.0",
-    "pyreadstat": "1.3.8",
     "matplotlib": "3.10.8",
+    "statsmodels": "0.14.6",
+    "pyreadstat": "1.3.8",
+    "threadpoolctl": "3.6.0",
     "lxml": "6.1.1",
-    "threadpoolctl": "3.6.0"
+    "py7zr": "1.1.0"
   }
 }

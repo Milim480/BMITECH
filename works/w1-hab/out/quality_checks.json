@@ -1,0 +1,12 @@
+{
+  "population": "reliable_recall",
+  "n": 7630,
+  "energy_zero": 2,
+  "energy_outside_primary": 587,
+  "activity_over_16h_daily": 32,
+  "sitting_refused_unknown": 44,
+  "sitting_impossible_nonspecial": 0,
+  "invalid_bp_order": 0,
+  "bmi_outside_15_70_flag": 10,
+  "water_over_6l_flag": 52
+}

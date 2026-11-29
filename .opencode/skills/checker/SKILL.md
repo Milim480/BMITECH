@@ -1,33 +1,14 @@
 ---
-name: w1-hab-checker
-description: Review W1-HAB analysis changes for reproducibility, data-source safety, and agreement between code, metrics, and report claims. Use for review rather than implementation.
+name: checker
+description: Проверяет артефакты HAB-01 и требования MIPT-11/MIPT-12 по рубрике, возвращает JSON с доказательствами.
 ---
 
-# W1-HAB checker
+# Checker
 
-Default to read-only inspection. Review `works/w1-hab/data/PASSPORT.md`,
-`spec.md`, the relevant `src/` module, and generated `out/` artifacts together.
+Проверь `works/w1-hab/spec.md`, `data/PASSPORT.md`, `out/brfss_availability.csv`, `notebook.ipynb`, все таблицы и метрики в `out/`, `report/report.html`, оба SKILL.md и `.opencode/opencode.json` по `shared/rubric/practice-v1.json`. Если передан перечень хэшей и результаты скрипта, используй их для сверки, а содержательные выводы проверяй по цитируемым фрагментам.
 
-## Required checks
+- Сверь разбиение, seed, определения исходов, фильтры, наличие четырёх блоков, смысл CI, причинные формулировки, размеры выборок, контрольные суммы и каждый вывод в двух подачах. Проверь фактические замеры и наличие ответов консультации. Прошлое решение Claude не подтверждает ответ преподавателя.
+- Статус может быть только одним из трёх: `ok` (подтверждено), `partial` (подтверждено частично), `missing` (пункт отсутствует). Для каждого критерия укажи `file` и короткую дословную `quote`. Если доказательства нет, цитируй ближайший подтверждающий пробел фрагмент. Укажи `missing` с конкретным недостающим пунктом или пустой строкой при `ok`.
+- `blockers` перечисляет только проблемы, из-за которых результат или обязательный этап сдачи остался непроверенным. Очень коротко объясни каждую. Только JSON, без балла, итоговой оценки, переписывания или изменения файлов. Используй форму `{"task":"HAB-01","rubric":"practice-v1","checks":[{"criterion":"…","status":"ok","file":"…","quote":"…","missing":""}],"blockers":[],"reviewer":"checker"}`. Сохранение ответа в `works/w1-hab/report.json` выполняет оператор или скрипт проверки, без прав записи у агента.
 
-1. The source, cycle, observation unit and native key are documented.
-2. No cross-source row-wise merge is attempted between NHANES, BRFSS and
-   AI4FoodDB.
-3. Special/missing codes and impossible values have an explicit rule; the rule
-   does not silently turn "unknown" into a real observation.
-4. Raw/interim/large processed data and caches are not Git-tracked.
-5. The target is not leaked into predictors; train/test, baseline, test metric,
-   confidence interval method and sensitivity seed are documented.
-6. `metrics.json`, `factors.csv`, figures and report use one pipeline run and
-   do not make causal claims from observational data.
-
-Run the project-local checker when artifacts exist:
-
-```bash
-cd works/w1-hab
-python tools/verify_artifacts.py .
-```
-
-Report findings with path, concrete evidence, severity, and the smallest
-necessary correction. Put unresolved statistical decisions in
-`review/CONSULTATION_QUESTIONS.md`.
+Проверяй отдельно веса, страты/PSU, пересечение train/test и полноту групповой перестановки. Версию прогона устанавливай по out/metrics.json. Локальная проверка схемы запускается из каталога работы через python tools/verify_artifacts.py .
