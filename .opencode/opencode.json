@@ -39,7 +39,11 @@
           "analysis-visualization": "allow",
           "research-notebook": "allow",
           "analytical-report": "allow",
-          "executor": "allow"
+          "executor": "allow",
+          "dataset-discovery": "allow",
+          "hypothesis-design": "allow",
+          "uncertainty-analysis": "allow",
+          "workflow-comparison": "allow"
         },
         "edit": {
           "*": "deny",

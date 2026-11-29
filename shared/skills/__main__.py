@@ -7,9 +7,9 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from . import analysis, publication
-from .dataset import digest, inspect
+from .dataset import digest, inspect, search_catalog
 
-OPERATIONS = ("profile", "passport", "quality", "statistics", "model", "cluster", "ideas", "bundle")
+OPERATIONS = ("profile", "passport", "quality", "statistics", "hypotheses", "model", "cluster", "ideas", "bundle")
 RENDERS = ("figure", "notebook", "html")
 
 
@@ -21,13 +21,15 @@ def research(operation, csv_path, plan_path):
     if quality["missing_key_rows"] or quality["repeated_key_rows"]:
         raise ValueError("Resolve missing or repeated observation keys; inspect quality first")
     features, target = plan.get("features", []), plan.get("target")
-    if operation in ("statistics", "model") and not (features and target):
+    if operation in ("statistics", "hypotheses", "model") and not (features and target):
         raise ValueError("Declare numeric features and target in the plan")
     if operation == "cluster" and not features:
         raise ValueError("Declare numeric features in the plan")
     run_all = operation == "bundle"
-    if target and features and (operation in ("statistics", "ideas") or run_all):
+    if target and features and (operation in ("statistics", "hypotheses", "ideas") or run_all):
         sections["statistics"] = analysis.statistics(frame, plan)
+    if operation == "hypotheses" or (run_all and plan.get("hypotheses")):
+        sections["hypotheses"] = analysis.hypotheses(sections["statistics"], plan)
     if target and features and (operation == "model" or run_all):
         sections["model"] = analysis.fit(frame, plan)
     if features and (operation == "cluster" or (run_all and plan.get("cluster", True))):
@@ -53,6 +55,10 @@ def write(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="op", required=True)
+    lookup = commands.add_parser("search", help="search dataset metadata in a CSV catalog")
+    lookup.add_argument("catalog", type=Path)
+    lookup.add_argument("query")
+    lookup.add_argument("-o", "--output", type=Path)
     for op in OPERATIONS:
         cmd = commands.add_parser(op)
         cmd.add_argument("csv", type=Path)
@@ -64,11 +70,12 @@ def main():
         cmd.add_argument("-o", "--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        inputs = [getattr(args, k, None) for k in ("csv", "plan", "bundle")]
+        inputs = [getattr(args, k, None) for k in ("csv", "plan", "bundle", "catalog")]
         if args.output and any(p and p.resolve() == args.output.resolve() for p in inputs):
             raise ValueError("Output would overwrite an input")
-        if args.op in OPERATIONS:
-            result = research(args.op, args.csv, args.plan)
+        if args.op in OPERATIONS or args.op == "search":
+            result = (search_catalog(args.catalog, args.query) if args.op == "search"
+                      else research(args.op, args.csv, args.plan))
             data = (json.dumps(result, allow_nan=False, ensure_ascii=False, indent=2)+"\n").encode()
         else:
             bundle = json.loads(args.bundle.read_text())

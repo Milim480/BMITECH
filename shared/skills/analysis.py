@@ -6,7 +6,6 @@ import numpy as np
 from scipy.stats import false_discovery_control, spearmanr
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
-from sklearn.inspection import permutation_importance
 from sklearn.metrics import adjusted_rand_score, roc_auc_score, root_mean_squared_error, silhouette_score
 from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.preprocessing import StandardScaler
@@ -14,7 +13,7 @@ from threadpoolctl import threadpool_limits
 
 # The same two methods run in the validated HAB notebook, under its existing src layout.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "works/w1-hab"))
-from src.common.methods import population_model, rank_correlations
+from src.common.methods import linear_block_importance, population_model, rank_correlations
 
 
 def statistics(frame, plan):
@@ -57,13 +56,23 @@ def fit(frame, plan):
     pred = model.predict_proba(x.iloc[test])[:, 1] if binary else model.predict(x.iloc[test])
     metric = roc_auc_score if binary else root_mean_squared_error
     baseline = np.full(len(test), y[train].mean())
-    importance = permutation_importance(model, x.iloc[test], y[test], random_state=seed, n_repeats=8,
-                                        scoring="roc_auc" if binary else "neg_root_mean_squared_error")
+    blocks = plan.get("blocks", {col: [col] for col in features})
+    if not isinstance(blocks, dict) or any(not isinstance(cols, list) or not cols for cols in blocks.values()):
+        raise ValueError("blocks must contain named, nonempty lists of predictors")
+    if sorted(col for cols in blocks.values() for col in cols) != sorted(features):
+        raise ValueError("blocks must partition all declared predictors exactly once")
+    # The original HAB contribution and paired bootstrap, with configurable feature blocks.
+    # Row bootstrap requires independent observations; keep grouped results descriptive.
+    importance, draws = linear_block_importance(model, x.iloc[test], y[test], binary, seed,
+                                                not group, blocks, 16, 200)
+    intervals = {} if draws is None else {name: np.quantile(draws[:, i], [.025, .975]).tolist()
+                                          for i, name in enumerate(blocks)}
     return {"target": target, "metric": "ROC AUC" if binary else "RMSE", "seed": seed,
             "n": len(data), "n_train": len(train), "n_test": len(test), "group": group,
             "group_overlap": len(set(data[group].iloc[train]) & set(data[group].iloc[test])) if group else None,
             "baseline": float(metric(y[test], baseline)), "model": float(metric(y[test], pred)),
-            "permutation_loss_increase": dict(zip(features, map(float, importance.importances_mean)))}
+            "blocks": blocks, "bootstrap_repetitions": 0 if group else 200, "block_ci95": intervals,
+            "permutation_loss_increase": dict(zip(blocks, map(float, importance)))}
 
 
 @threadpool_limits.wrap(limits=1)
@@ -90,4 +99,31 @@ def cluster(frame, plan):
     profiles = [{"cluster": int(label), "n": len(g), "means": g.mean().to_dict()}
                 for label, g in sample.groupby(partitions[best])]
     return {"features": names, "n": len(z), "seed": seed, "silhouette_n": len(ids), "selected_k": best,
-            "candidates": rows, "profiles": profiles, "pca_explained": pca.explained_variance_ratio_.tolist()}
+            "candidates": rows, "profiles": profiles, "pca_explained": pca.explained_variance_ratio_.tolist(),
+            "pca_loadings": dict(zip(names, (pca.components_.T*np.sqrt(pca.explained_variance_)).tolist()))}
+
+
+def hypotheses(rows, plan):
+    by_name = {row["feature"]: row for row in rows}
+    decisions = []
+    for h in plan.get("hypotheses", []):
+        if h["feature"] not in by_name or h["direction"] not in ("positive", "negative"):
+            raise ValueError("Hypothesis needs a declared predictor and positive/negative direction")
+        alpha, threshold = h.get("alpha", .05), h.get("min_abs_rho", 0.)
+        if not 0 < alpha < 1 or not 0 <= threshold <= 1:
+            raise ValueError("Invalid hypothesis threshold")
+        row = by_name[h["feature"]]
+        rho = row["rho"]
+        if rho is None or row["q_bh"] is None:
+            decision = "insufficient_evidence"
+        elif (1 if h["direction"] == "positive" else -1) * rho <= 0:
+            decision = "direction_not_met"
+        elif abs(rho) >= threshold and row["q_bh"] <= alpha:
+            decision = "criterion_met"
+        else:
+            decision = "threshold_not_met"
+        decisions.append({**row, "direction": h["direction"], "min_abs_rho": threshold,
+                          "alpha": alpha, "decision": decision})
+    if not decisions:
+        raise ValueError("Declare at least one hypothesis")
+    return decisions

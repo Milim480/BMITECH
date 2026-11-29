@@ -69,9 +69,11 @@ def html(bundle):
                 base64.b64encode(figure(bundle)).decode() + '">']
     if "statistics" in bundle:
         sections.extend(["<h3>Парные ранговые связи</h3>", table(bundle["statistics"])])
+    if "hypotheses" in bundle:
+        sections.extend(["<h3>Критерии гипотез</h3>", table(bundle["hypotheses"])])
     if m:
         sections.extend(["<h3>Модель и базовый прогноз</h3>", table([{k: v for k, v in m.items() if not isinstance(v, dict)}]),
-                         table([{"feature": k, "permutation_loss_increase": v}
+                         table([{"block": k, "permutation_loss_increase": v, "CI 95%": m["block_ci95"].get(k)}
                                 for k, v in m["permutation_loss_increase"].items()])])
     if "cluster" in bundle:
         c = bundle["cluster"]
@@ -97,6 +99,7 @@ def notebook(bundle_path, execution_dir):
         ("Паспорт", "pd.DataFrame(b['passport']['columns'])"),
         ("Качество и знаменатели", "pd.DataFrame(b['quality']['columns']).T"),
         ("Статистика", "pd.DataFrame(b.get('statistics', []))"),
+        ("Критерии гипотез", "pd.DataFrame(b.get('hypotheses', []))"),
         ("Прогноз и контроль", "b.get('model', 'Модель не задана')"),
         ("Кластеры", "b.get('cluster', 'Кластеризация не задана')"),
         ("Вопросы исследователю", "pd.DataFrame(b['ideas'])"),

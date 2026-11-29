@@ -78,3 +78,21 @@ def inspect(csv_path, plan_path=None):
     passport = {"source": plan.get("source"), "observation": plan.get("observation"), "key": key,
                 "sha256": digest(csv_path), "columns": dictionary}
     return plan, clean, {"profile": profile, "passport": passport, "quality": quality}
+
+
+def search_catalog(path, query):
+    """Search public metadata supplied by the researcher; never download records."""
+    catalog = pd.read_csv(path, dtype=str, keep_default_na=False)
+    required = ["name", "description", "url", "license", "observation"]
+    missing = set(required) - set(catalog)
+    if missing:
+        raise ValueError(f"Missing catalog fields: {sorted(missing)}")
+    terms = query.casefold().split()
+    if not terms:
+        raise ValueError("Supply a nonempty catalog query")
+    matches = []
+    for row in catalog[required].to_dict("records"):
+        words = (row["name"]+" "+row["description"]).casefold()
+        if all(term in words for term in terms):
+            matches.append(row)
+    return matches

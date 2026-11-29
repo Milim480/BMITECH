@@ -1,12 +1,11 @@
 """Held-out models per outcome, group permutation and paired uncertainty."""
 import numpy as np
 import pandas as pd
-from scipy.stats import rankdata
 from sklearn.dummy import DummyClassifier, DummyRegressor
 from sklearn.metrics import mean_absolute_error, roc_auc_score, root_mean_squared_error
 from sklearn.model_selection import KFold, StratifiedKFold, cross_val_score, train_test_split
 
-from src.common.methods import population_model
+from src.common.methods import linear_block_importance, population_model
 from src.nhanes.cohort import BINARY, BLOCKS, CONTROLS, FEATURES, OUTCOMES, SEED
 
 ALL = FEATURES + CONTROLS
@@ -14,52 +13,8 @@ N_PERM = 64
 N_BOOT = 400
 
 
-def loss(y, prediction, binary):
-    """Negative AUC or RMSE, over last axis. All permutations share the outcomes."""
-    if binary:
-        positive = y.astype(bool)
-        npos = positive.sum()
-        ranks = rankdata(prediction, axis=-1)
-        auc = (ranks[..., positive].sum(axis=-1)-npos*(npos+1)/2) / (npos*(len(y)-npos))
-        return -auc
-    return np.sqrt(np.mean((y - prediction)**2, axis=-1))
-
-
-def block_drops(parts, score, y, binary, orders):
-    base = loss(y, score, binary)
-    estimates = []
-    for part in parts:
-        shuffled = score - part + part[orders]
-        estimates.append(loss(y, shuffled, binary).mean() - base)
-    return np.array(estimates)
-
-
 def group_importance(model, X, y, binary, seed, intervals):
-    # For the standardized linear predictor, replace each block's joint contribution.
-    scaler, fitted = model.steps[0][1], model.steps[1][1]
-    coefficients = fitted.coef_.reshape(-1)
-    terms = scaler.transform(X) * coefficients
-    score = terms.sum(axis=1) + float(np.asarray(fitted.intercept_).item())
-    expected = model.decision_function(X) if binary else model.predict(X)
-    if not np.allclose(score, expected):
-        raise ValueError("Не совпали модель и сумма вкладов")
-    parts = np.array([terms[:, [ALL.index(col) for col in cols]].sum(axis=1) for cols in BLOCKS.values()])
-    n = len(y)
-    rng = np.random.default_rng(seed)
-    orders = np.stack([rng.permutation(n) for _ in range(N_PERM)])
-    importance = block_drops(parts, score, y, binary, orders)
-    if not intervals:
-        return importance, None
-    sampled = np.empty((N_BOOT, len(parts)))
-    positive, negative = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
-    for i in range(N_BOOT):
-        if binary:
-            draw = np.r_[rng.choice(positive, len(positive)), rng.choice(negative, len(negative))]
-        else:
-            draw = rng.integers(n, size=n)
-        perm = np.stack([rng.permutation(n) for _ in range(6)])
-        sampled[i] = block_drops(parts[:, draw], score[draw], y[draw], binary, perm)
-    return importance, sampled
+    return linear_block_importance(model, X, y, binary, seed, intervals, BLOCKS, N_PERM, N_BOOT)
 
 
 def fit_one(frame, outcome, seed, full):
