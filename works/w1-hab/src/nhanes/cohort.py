@@ -41,12 +41,25 @@ PAQ = [("PAQ605", "PAQ610", "PAD615"), ("PAQ620", "PAQ625", "PAD630"),
 
 
 def weekly_minutes(frame, triple):
+    """Return minutes/week, preserving the PAQ skip pattern within an activity.
+
+    A reported 'no' bypasses the follow-up questions and represents zero.
+    Unknown gate answers or invalid days/duration after 'yes' remain missing.
+    """
     gate, days, duration = (frame[name] for name in triple)
     minutes = keep_range(days, 1, 7) * keep_range(duration, 10, 1440)
     return minutes.where(gate.eq(1)).mask(gate.eq(2), 0)
 
 
 def prepare_cohort(paths):
+    """Build one row per reliable adult recall from the component paths.
+
+    Returns the indexed frame (including people outside the main energy range),
+    component inventory, nested selection counts, composition table and QC counts.
+    The full frame is needed for the energy-filter sensitivity analysis. Outcome
+    availability is applied later per model. Raises ValueError for invalid SEQN
+    cardinality or a mismatch between same-day dietary participant sets.
+    """
     tables = {key: pyreadstat.read_xport(paths[key + ".xpt"])[0] for key in TABLE_NAMES}
     fped, _ = pyreadstat.read_sas7bdat(paths[SAS], usecols=["SEQN", "DR1T_V_TOTAL"])
     if set(fped.SEQN) != set(tables["P_DR1TOT"].SEQN):
@@ -70,6 +83,8 @@ def prepare_cohort(paths):
     a["vegetables"] = d.DR1T_V_TOTAL.where(d.DR1T_V_TOTAL.ge(0))
     a["sleep_wd"] = keep_range(d.SLD012, 2, 14)
     a["sleep_diff"] = keep_range(d.SLD013, 2, 14) - a.sleep_wd
+    # Exclude the sleep item to limit overlap with the sleep outcome. Requiring
+    # all eight valid answers prevents refusal codes or partial sums lowering the score.
     symptoms = d[[c for c in PHQ_ITEMS if c != "DPQ030"]]
     a["symptoms"] = symptoms.where(symptoms.isin([0, 1, 2, 3])).sum(axis=1, min_count=8)
     minutes = [weekly_minutes(d, triple) for triple in PAQ]
@@ -86,6 +101,8 @@ def prepare_cohort(paths):
         a[name] = measures.mean(axis=1).where(measures.count(axis=1).ge(2))
     reversed_bp = a.sbp.le(a.dbp)
     a.loc[reversed_bp, ["sbp", "dbp"]] = np.nan
+    # Restore missing outcomes after thresholding: a comparison with NaN would
+    # otherwise silently put an unmeasured participant in the negative class.
     a["obesity"] = a.bmi.ge(30).astype(float).where(a.bmi.notna())
     a["raised_bp"] = (a.sbp.ge(130) | a.dbp.ge(80)).astype(float).where(a[["sbp", "dbp"]].notna().all(axis=1))
     a["pulse80"] = a.pulse.ge(80).astype(float).where(a.pulse.notna())

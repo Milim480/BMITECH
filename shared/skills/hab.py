@@ -84,7 +84,13 @@ def parse_reply(raw):
 
 
 def ask(binary, model, role, prompt, directory, native_skill=None):
-    # A separate OpenCode project and session per call. Only the supplied packet reaches the model.
+    """Run one role in directory and return its text and measured OpenCode receipt.
+
+    Writes a project config and optionally installs native_skill there. Tool
+    completions and step_finish usage are distinct evidence: a selected skill
+    name in the reply does not prove that OpenCode loaded it. RuntimeError
+    signals an unsuccessful call; subprocess timeouts propagate to the caller.
+    """
     config = {"model": model, "share": "disabled", "small_model":model, "permission": {"*": "deny"},
               "agent": {role: {"mode": "primary", "prompt": (SKILLS/role/"SKILL.md").read_text(),
                                "permission": {"*": "deny"}, "temperature": 0.1, "steps": 2}}}
@@ -136,6 +142,11 @@ def ask(binary, model, role, prompt, directory, native_skill=None):
 
 
 def validate(review, packet):
+    """Require one status per rubric criterion and literal evidence in the supplied packet.
+
+    Raises ValueError for inconsistent checks or missing evidence. Verification
+    against the actual staged files is performed separately by verify_citations.
+    """
     rubric = json.loads(RUBRIC.read_text())
     criteria = [c for group in rubric["groups"].values() for c in group]
     if (set(review) != {"task","rubric","reviewer","checks","blockers"} or review["task"] != "HAB-01"
@@ -297,6 +308,12 @@ def clarify(call, briefing, question, interactive, checkpoint=None, first_answer
 
 
 def run(binary, interactive=False, model=None, checkpoint=None, first_answer=None):
+    """Run executor dialogue and independent checker, then publish the verified release.
+
+    A matching optional checkpoint supplies the original reply and usage. The
+    checker receives excerpts tied to the staged HTML and manifest hashes.
+    On success, writes the HTML, review JSON and run records and returns measurements.
+    """
     model = model or json.loads(CONFIG.read_text())["model"]
     binary = shutil.which(binary)
     if not binary:
@@ -440,6 +457,8 @@ def run(binary, interactive=False, model=None, checkpoint=None, first_answer=Non
             validate(review, packet)
             check_routing(review, material)
             verify_citations(review, pending)
+        # Session time includes restored calls. Wall time spans this invocation
+        # only; missing provider totals must stay unknown in the combined usage.
         totals = [(step.get("tokens") or {}).get("total") for c in usage for step in c["steps"]]
         measurements = {"model":model,"client":"OpenCode "+subprocess.check_output([binary,"--version"], text=True).strip(),
                         "invocations":len(usage),"reused_checkpoints":reused,"completed_model_steps":sum(len(c["steps"]) for c in usage),

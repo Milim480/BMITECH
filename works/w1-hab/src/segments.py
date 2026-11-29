@@ -10,6 +10,12 @@ from src.nhanes.cohort import CONTINUOUS, NAMES, SEED, SEGMENT
 
 
 def analyze(frame):
+    """Cluster complete four-habit profiles and describe outcomes after assignment.
+
+    Returns diagnostics, variable-by-component loadings, aggregate profiles,
+    person-by-component scores and aligned labels. PCA supplies the projection;
+    KMeans uses all four standardized habit coordinates.
+    """
     sample = frame.dropna(subset=SEGMENT).copy()
     values = sample[SEGMENT].to_numpy()
     standard = StandardScaler().fit_transform(values)
@@ -18,6 +24,8 @@ def analyze(frame):
     loadings = pd.DataFrame(pca.components_.T * np.sqrt(pca.explained_variance_),
                             index=SEGMENT, columns=[f"PC{i+1}" for i in range(len(SEGMENT))])
     rng = np.random.default_rng(SEED)
+    # Compare candidate k on the same people. Refit scaling in each 80% draw
+    # to include preprocessing in the stability check; ARI is invariant to label IDs.
     evaluate = rng.choice(len(sample), size=min(1500, len(sample)), replace=False)
     partitions, candidates = {}, []
     for k in range(2, 7):

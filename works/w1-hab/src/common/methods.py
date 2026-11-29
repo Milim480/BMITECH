@@ -8,6 +8,7 @@ from sklearn.preprocessing import StandardScaler
 
 
 def rank_correlations(x, y):
+    """Rank each paired draw along its last axis; constant draws have undefined rho."""
     xr, yr = stats.rankdata(x, axis=-1), stats.rankdata(y, axis=-1)
     xr -= xr.mean(axis=-1, keepdims=True)
     yr -= yr.mean(axis=-1, keepdims=True)
@@ -33,6 +34,11 @@ def loss(y, prediction, binary):
 
 
 def block_drops(parts, score, y, binary, orders):
+    """Return mean loss increase per block for a shared (permutations, people) order matrix.
+
+    Each row of parts is a block's contribution to the linear score of each person.
+    Replacing the whole contribution preserves within-block feature combinations.
+    """
     base = loss(y, score, binary)
     estimates = []
     for part in parts:
@@ -42,7 +48,15 @@ def block_drops(parts, score, y, binary, orders):
 
 
 def linear_block_importance(model, X, y, binary, seed, intervals, blocks, n_perm, n_boot):
-    # For the standardized linear predictor, replace each block's joint contribution.
+    """Estimate block importance on held-out X and aligned one-dimensional y.
+
+    The fitted scaler and linear estimator must reconstruct the model score
+    (ValueError otherwise). For binary y both classes must occur; AUC uses the
+    order of the linear scores. For regression the loss is RMSE in outcome units.
+    The first array follows blocks.values() order. When intervals is true the
+    second has shape (n_boot, n_blocks), otherwise it is None. Resampling test
+    people conditions on the fitted model and does not capture retraining variation.
+    """
     scaler, fitted = model.steps[0][1], model.steps[1][1]
     coefficients = fitted.coef_.reshape(-1)
     terms = scaler.transform(X) * coefficients
@@ -60,6 +74,8 @@ def linear_block_importance(model, X, y, binary, seed, intervals, blocks, n_perm
     sampled = np.empty((n_boot, len(parts)))
     positive, negative = np.flatnonzero(y == 1), np.flatnonzero(y == 0)
     for i in range(n_boot):
+        # Keep class counts for AUC and reuse each draw across blocks so that
+        # differences between two columns are paired contrasts for the same people.
         if binary:
             draw = np.r_[rng.choice(positive, len(positive)), rng.choice(negative, len(negative))]
         else:

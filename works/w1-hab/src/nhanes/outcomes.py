@@ -18,6 +18,12 @@ def group_importance(model, X, y, binary, seed, intervals):
 
 
 def fit_one(frame, outcome, seed, full):
+    """Fit one complete-case outcome and return metrics, block rows and feature coefficients.
+
+    The SEQN index identifies people; an overlap between train and test raises
+    ValueError. With full=True also evaluate training folds and conditional
+    test-set intervals. The control model and all-block model share the same split.
+    """
     binary = outcome in BINARY
     data = frame[ALL + [outcome]].dropna()
     X, y = data[ALL], data[outcome]
@@ -60,6 +66,8 @@ def fit_one(frame, outcome, seed, full):
         factors.append(row)
     if full:
         first, second = np.argsort(-importance)[:2]
+        # Leaders were selected on this test set. Their paired interval describes
+        # the observed contrast conditional on that selection and the fitted model.
         gap = bootstrap[:, first] - bootstrap[:, second]
         lo, hi = np.quantile(gap, [0.025, 0.975])
         result["leader_contrast"] = dict(first=list(BLOCKS)[first], second=list(BLOCKS)[second],
@@ -70,6 +78,11 @@ def fit_one(frame, outcome, seed, full):
 
 
 def analyze(frame):
+    """Compare the primary cohort with a new split or a relaxed energy filter.
+
+    Vary one choice at a time. Keep full CV and bootstrap results for the
+    primary fit; retain point estimates for all variants in the sensitivity table.
+    """
     metrics, factors, features, sensitivity = {}, [], [], []
     for variant, seed, sub in [("primary", SEED, frame[frame.main_range]),
                                ("other_seed", 31415, frame[frame.main_range]), ("wider_energy", SEED, frame)]:

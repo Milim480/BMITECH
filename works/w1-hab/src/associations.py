@@ -26,10 +26,17 @@ def describe(frame):
 
 
 def correlations(frame):
+    """Return Spearman matrix, pairwise counts and ranked feature–outcome estimates.
+
+    Each pair uses its own observed people. Paired resampling retains the
+    feature–outcome correspondence and treats participants as independent.
+    BH correction covers all tested pairs; ranks compare features within an outcome.
+    """
     cols = FEATURES + CORR_OUTCOMES
     x = frame[cols]
     matrix = x.corr(method="spearman")
     observed = x.notna().astype("int64")
+    # A cross-product of presence indicators counts shared observations for each cell.
     counts = observed.T @ observed
     rng = np.random.default_rng(SEED)
     rows = []
@@ -53,6 +60,7 @@ def correlations(frame):
 
 
 def hypotheses(frame):
+    """Fit adjusted OLS contrasts in native units, with HC3 intervals and familywise Holm p."""
     pairs = [("H1", "sleep_wd", "bmi", -1), ("H2", "symptoms", "pulse", 1),
              ("H3", "sedentary", "dbp", 1), ("H4", "fiber_density", "bmi", -1)]
     rows = []
