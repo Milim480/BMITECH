@@ -45,5 +45,75 @@
     "notebook_outcomes": 8,
     "html_primary_blocks": 4,
     "html_source_comparisons": 3
+  },
+  "final_release_validation": {
+    "utc": "2026-11-29T18:42:13.825593+00:00",
+    "report_sha256": "1b3d37cc95da24b666a5db55ee254348997eab947e158adea154514d0059740e",
+    "unittest_command": "python -m unittest -v shared.skills.test_cli",
+    "unittest_result": [
+      "Ran 6 tests in 13.762s",
+      "OK"
+    ],
+    "check_review": {
+      "status": "ok",
+      "criteria": 14,
+      "aggregate_files": 28,
+      "executed_notebook_cells": 21
+    },
+    "defense_view": {
+      "verified_block_intervals": 32,
+      "verified_leader_contrasts_and_sensitivity_rows": 8,
+      "byte_identical_rebuild": true
+    },
+    "opencode_reconciliation": "User prompts, final assistant text, step tokens and native skill loads matched the recorded OpenCode session parts. The three completed skill outputs contained the analytical-report instruction body.",
+    "sessions": {
+      "selection": {
+        "session": "ses_dd890b316ffeBJwWXlWyDpF0gr",
+        "verified_step_finishes": 1,
+        "native_skill_events": []
+      },
+      "clarify_1": {
+        "session": "ses_dd88956a8ffeJQYXrvosQpoAF0",
+        "verified_step_finishes": 1,
+        "native_skill_events": []
+      },
+      "release": {
+        "session": "ses_dd8887718ffeEgpcaPyQ47cPMQ",
+        "verified_step_finishes": 4,
+        "native_skill_events": [
+          {
+            "call_id": "Qtxt7KILxLqEsntZ25qsHKwFTpoEpZVx",
+            "tool": "skill",
+            "name": "analytical-report",
+            "status": "completed",
+            "output_sha256": "d62885fa691cc10330fd6fb231b21e9326143030896f43611872f1e5762fb958"
+          },
+          {
+            "call_id": "E2isue0GMEGUIrYtll8QbmKBvetOjZxO",
+            "tool": "skill",
+            "name": "analytical-report",
+            "status": "completed",
+            "output_sha256": "d62885fa691cc10330fd6fb231b21e9326143030896f43611872f1e5762fb958"
+          },
+          {
+            "call_id": "k7OmnI3hr0TGsebXzIYDMhQ29Trqwa4a",
+            "tool": "skill",
+            "name": "analytical-report",
+            "status": "completed",
+            "output_sha256": "d62885fa691cc10330fd6fb231b21e9326143030896f43611872f1e5762fb958"
+          }
+        ]
+      },
+      "release_decision": {
+        "session": "ses_dd8860cd6ffeDRklCy7PQl7g7C",
+        "verified_step_finishes": 1,
+        "native_skill_events": []
+      },
+      "checker": {
+        "session": "ses_dd7658fb2ffey6BdID8lv0N1JA",
+        "verified_step_finishes": 1,
+        "native_skill_events": []
+      }
+    }
   }
 }

@@ -67,7 +67,7 @@ def excerpts():
     passport = read("data/PASSPORT.md")
     add(PREFIX+"data/PASSPORT.md", [x for x in passport if x.startswith("##") or
         any(k in x for k in ("P_DPQ]", "P_PAQ]", "P_SLQ]", "Лицензи", "SEQN"))][:18])
-    for name, count in (("metrics.json", 24), ("quality_checks.json", 14), ("factors.csv", 5), ("descriptives.csv", 3),
+    for name, count in (("metrics.json", 24), ("quality_checks.json", 14), ("factors.csv", 33), ("descriptives.csv", 3),
                         ("selection_flow.csv", 15), ("correlations.csv", 3), ("hypotheses.csv", 3)):
         add(PREFIX+"out/"+name, read("out/"+name)[:count])
     add(PREFIX+"out/source_comparison.csv", [x for x in read("out/source_comparison.csv")
@@ -98,7 +98,7 @@ def ask(binary, model, role, prompt, directory, native_skill=None):
         skill_dir.mkdir(parents=True)
         shutil.copyfile(SKILLS/native_skill/"SKILL.md", skill_dir/"SKILL.md")
         config["agent"][role]["permission"]["skill"] = {"*": "deny", native_skill: "allow"}
-        config["agent"][role]["steps"] = 4
+        config["agent"][role]["steps"] = 2
     (directory/"opencode.json").write_text(dump(config))
     start = time.monotonic()
     instant = datetime.now(timezone.utc).isoformat()
@@ -129,7 +129,7 @@ def ask(binary, model, role, prompt, directory, native_skill=None):
               "seconds": round(time.monotonic()-start, 3), "session": next((e.get("sessionID") for e in events), None),
               "steps": [{"tokens": f.get("tokens"), "cost": f.get("cost"), "reason": f.get("reason")} for f in finish],
               "native_skill_loads": loaded, "input_sha256": hashlib.sha256(prompt.encode()).hexdigest()}
-    if result.returncode or not reply or any(e["type"] == "error" for e in events):
+    if result.returncode or (not reply and native_skill not in loaded) or any(e["type"] == "error" for e in events):
         raise RuntimeError(f"OpenCode did not complete {role} (exit {result.returncode}, finished steps {len(finish)})")
     record["reply_sha256"] = hashlib.sha256(reply.encode()).hexdigest()
     return reply, record
@@ -165,6 +165,56 @@ def indexed_sources(packet):
     return numbered
 
 
+def review_material(packet):
+    """Route literal excerpts to rubric topics so the local checker fits its context."""
+    sources = indexed_sources(packet)
+    def select(*references):
+        rows = {}
+        for suffix, phrase in references:
+            for key, row in sources.items():
+                if row["file"].endswith(suffix) and phrase in row["quote"]:
+                    rows[key] = row
+                    break
+        return rows
+
+    report = "report/report.html"
+    trace = "skills-run/executor.json"
+    spec = "spec.md"
+    config = "opencode.json"
+    return {
+        "паспорт и очистка": select(("data/PASSPORT.md","SEQN"), ("selection_flow.csv","complete_predictors,"),
+                                   ("quality_checks.json","energy_outside_primary")),
+        "статистики и графики": select(("descriptives.csv","group,variable"), ("descriptives.csv","all,energy"),
+                                     ("artifact_sha256.json","figures/distributions.png")),
+        "четыре блока и исходы": select((report,"Показатель здоровья Мера"), (spec,"Питание представлено"),
+                                      (report,"ИМТ рост RMSE"), (report,"Пульс рост RMSE")),
+        "самостоятельный анализ трёх источников": select(*( ("source_comparison.csv", s) for s in
+                                                         ("NHANES + FPED,stress","BRFSS 2024,stress","AI4FoodDB,stress"))),
+        "baseline, seed и fit на train": select((report,"Стандартизация внутри Pipeline"),(spec,"20% test"),
+                                               ("metrics.json",'"baseline_auc"')),
+        "важность, направление и устойчивость": select((report,"Mixed означает"), (report,"Для сообщения врачу"),
+                                                     (report,"Пульс Активность"), ("factors.csv","sleep_trouble,stress")),
+        "ограничения и причинность": select((report,"Поперечный дизайн"), (report,"страты и PSU"), (spec,"Шаги")),
+        "две подачи и согласованность чисел": select((report,"ROC AUC на тесте"),(report," AUC 0,500"),
+                                                  ("metrics.json",'"model_auc"'),(trace,'"notebook_outcomes"')),
+        "сопоставление источников в обеих подачах": select((report,"В BRFSS дни"),(report,"В BRFSS анализируются"),
+                                                       (report,"AI4FoodDB stress")),
+        "традиционный способ, время и токены": select((report,"Ручное время"),(report,"Сборка HTML с выбранным"),
+                                                 (report,"Число сессий executor"),(report,"Завершённых загрузок")),
+        "структура и конфигурация": select((config,"default_agent"),(config,"executor/SKILL.md"),(config,"checker/SKILL.md")),
+        "executor": select((trace,'"action"'),(trace,'"focus"'),(report,"Завершённых загрузок"),(report,"Свободная интерпретация")),
+        "checker": select(("checker/SKILL.md","Для каждого"),("checker/SKILL.md","Сверь единицы"),(config,"checker/SKILL.md")),
+        "решения после консультации": select((trace,'"researcher_answer": "'),(trace,'"operator_reference_to_turn"'),
+                                          (trace,'"focus"'),(report,"Как меняется ведущий блок"),(spec,"консультации")),
+    }
+
+
+def check_routing(review, material):
+    for row in review["checks"]:
+        if {"file": row["file"], "quote": row["quote"]} not in material[row["criterion"]].values():
+            raise ValueError("Choose a citation from the material for: " + row["criterion"])
+
+
 def resolve_review(reply, packet):
     if not any("citation" in row for row in reply["checks"]):
         return reply
@@ -195,7 +245,7 @@ def verify_citations(review, pending=None):
             raise ValueError("Citation absent in source file: "+key)
 
 
-def clarify(call, briefing, question, interactive, checkpoint=None):
+def clarify(call, briefing, question, interactive, checkpoint=None, first_answer=None):
     turns = []
     wait_seconds = 0
     while question:
@@ -204,19 +254,33 @@ def clarify(call, briefing, question, interactive, checkpoint=None):
         print("Вопрос executor: "+question, flush=True)
         turn = {"question": question, "researcher_answer": None}
         turns.append(turn)
-        if not interactive:
+        if not interactive and not (len(turns) == 1 and first_answer):
             break
         key = hashlib.sha256(dump([briefing, turns]).encode()).hexdigest()
         path = checkpoint/("answer-"+key+".json") if checkpoint else None
-        if path and path.is_file():
+        if len(turns) == 1 and first_answer is not None:
+            answer = {"text": first_answer, "seconds": None}
+            if path:
+                save(path, answer)
+        elif path and path.is_file():
             answer = json.loads(path.read_text())
         else:
             start = time.monotonic()
-            value = input("Ответ исследователя (Enter — оставить открытым): ").strip()
-            answer = {"text": value, "seconds": round(time.monotonic()-start, 3)}
+            hint = " или /covered N — ссылка оператора на предыдущий ответ" if len(turns) > 1 else ""
+            value = input(f"Ответ исследователя (Enter — оставить открытым{hint}): ").strip()
+            if len(turns) > 1 and value.startswith("/covered "):
+                earlier = int(value.removeprefix("/covered "))
+                if not 1 <= earlier < len(turns) or not turns[earlier-1]["researcher_answer"]:
+                    raise ValueError("Expected the number of an earlier researcher answer")
+                answer = {"answered_in_turn": earlier, "seconds": None}
+            else:
+                answer = {"text": value, "seconds": round(time.monotonic()-start, 3)}
             if value and path:
                 save(path, answer)
-        wait_seconds += answer["seconds"]
+        wait_seconds = None if wait_seconds is None or answer["seconds"] is None else wait_seconds + answer["seconds"]
+        if "answered_in_turn" in answer:
+            turn["operator_reference_to_turn"] = answer["answered_in_turn"]
+            break
         if not answer["text"]:
             break
         turn["researcher_answer"] = answer["text"]
@@ -229,15 +293,14 @@ def clarify(call, briefing, question, interactive, checkpoint=None):
         if question is not None and (not isinstance(question, str) or not question.strip()
                 or question in [t["question"] for t in turns]):
             raise ValueError("Expected a new clarification or null")
-    return turns, round(wait_seconds, 3)
+    return turns, round(wait_seconds, 3) if wait_seconds is not None else None
 
 
-def run(binary, interactive=False, model=None, checkpoint=None):
+def run(binary, interactive=False, model=None, checkpoint=None, first_answer=None):
     model = model or json.loads(CONFIG.read_text())["model"]
     binary = shutil.which(binary)
     if not binary:
         raise ValueError("OpenCode executable not found")
-    checked = verify(WORK)
     sources = excerpts()
     results, usage, prompts, reused = {}, [], {}, []
     timer = time.monotonic()
@@ -260,6 +323,8 @@ def run(binary, interactive=False, model=None, checkpoint=None):
             prompts[label] = prompt
             results[label] = raw
             usage.append(stats)
+            if label == "release" and not raw and "analytical-report" in stats.get("native_skill_loads", []):
+                return None
             return parse_reply(raw)
 
         briefing = {"task": "HAB-01",
@@ -279,17 +344,28 @@ def run(binary, interactive=False, model=None, checkpoint=None):
             raise ValueError("Incomplete or unknown executor routing")
         if not isinstance(selection["question"], str) or not selection["question"].strip():
             raise ValueError("Missing Socratic question")
-        dialogue, wait_seconds = clarify(call, briefing, selection["question"], interactive, checkpoint)
+        dialogue, wait_seconds = clarify(call, briefing, selection["question"], interactive, checkpoint, first_answer)
         instructions = {k:(SKILLS/k/"SKILL.md").read_text() for k in chosen}
         outcomes = list(json.loads((WORK/"out/metrics.json").read_text())["outcomes"])
-        decision_result = call("release", "executor", {"selected_skills":instructions, "dialogue":dialogue,
+        release_request = {"selected_skills":instructions, "dialogue":dialogue,
             "focus_options": ["outcomes", "sources", "limitations", *outcomes],
-            "verified":checked, "sources":sources,
+            "manifest_sha256":digest(WORK/"out/artifact_sha256.json"), "sources":sources,
             "reply":"First load analytical-report using the OpenCode skill tool. Then return only JSON "
             "with action=render_verified_report, "
             "focus (one exact option matching the researcher's priority for the short view), "
-            "passport_check, quality_check and interpretation (in Russian, concrete values and source limitations). "
-            "If no human answer, keep the question open and use the recorded protocol."})
+            "passport_check, quality_check and interpretation (each a plain Russian string, concrete values "
+            "from factors.csv, positive importance means loss of prediction quality after permutation). "
+            "Use outcomes for a comparison across health indicators. This includes all blocks, intervals and seed sensitivity. "
+            "If no human answer, keep the question open and use the recorded protocol."}
+        decision_result = call("release", "executor", release_request)
+        if decision_result is None:
+            decision_result = call("release_decision", "executor", {
+                **release_request, "opencode_skill_receipt": {"session":usage[-1]["session"],
+                "completed":usage[-1]["native_skill_loads"]}, "reply":
+                "The analytical-report skill was loaded successfully. Return only a JSON object with "
+                "action=\"render_verified_report\", focus (one exact option; outcomes means comparing multiple outcomes), "
+                "passport_check, quality_check, interpretation. Each field is a plain string. Interpret the actual "
+                "four-block results across indicators in Russian. The researcher's preferences are in the first answer."})
         if decision_result.get("action") != "render_verified_report" or not all(
                 isinstance(decision_result.get(k), str) and decision_result[k].strip()
                 for k in ("passport_check","quality_check","interpretation")):
@@ -298,9 +374,19 @@ def run(binary, interactive=False, model=None, checkpoint=None):
         # Keep the published HTML and its evidence intact until the independent review succeeds.
         with tempfile.NamedTemporaryFile(dir=REPORT.parent, suffix=".html") as candidate:
             candidate_path = Path(candidate.name)
-            start = time.monotonic()
-            render_checked(candidate_path, [], focus)
-            scripted_seconds = round(time.monotonic() - start, 3)
+            clock_path = checkpoint/"render-timing.json" if checkpoint else None
+            timer_inputs = [focus, digest(WORK/"out/artifact_sha256.json"), digest(WORK/"notebook.ipynb"),
+                            digest(WORK/"scripts/build_report.py"), digest(WORK/"tools/verify_artifacts.py"),
+                            digest(ROOT/"shared/skills/consistency.py")]
+            timing = json.loads(clock_path.read_text()) if clock_path and clock_path.is_file() else {}
+            if timing.get("inputs") == timer_inputs:
+                scripted_seconds = timing["seconds"]
+            else:
+                start = time.monotonic()
+                render_checked(candidate_path, [], focus)
+                scripted_seconds = round(time.monotonic() - start, 3)
+                if clock_path:
+                    save(clock_path, {"inputs": timer_inputs, "seconds": scripted_seconds})
             checked = render_checked(candidate_path, usage.copy(), focus, scripted_seconds)
             report_bytes = candidate_path.read_bytes()
         staged_html = Path(tmp)/"report.html"
@@ -318,7 +404,7 @@ def run(binary, interactive=False, model=None, checkpoint=None):
                  "python_verification":checked, "report_sha256":report_hash, "scripted_seconds":scripted_seconds,
                  "manifest_sha256":digest(WORK/"out/artifact_sha256.json"), "executor_calls":usage.copy()}
         sources[PREFIX+"review/skills-run/executor.json"] = [line.strip() for line in dump(trace).splitlines()
-            if line.lstrip().startswith(('"question"', '"researcher_answer"', '"action"', '"focus"',
+            if line.lstrip().startswith(('"question"', '"researcher_answer"', '"operator_reference_to_turn"', '"action"', '"focus"',
                                          '"passport_check"', '"quality_check"', '"interpretation"',
                                          '"aggregate_files_verified"', '"html_outcomes"', '"notebook_outcomes"',
                                          '"html_source_comparisons"', '"report_sha256"', '"session"'))]
@@ -335,26 +421,30 @@ def run(binary, interactive=False, model=None, checkpoint=None):
         template = {"task":"HAB-01","rubric":rubric["rubric"],"reviewer":"checker","blockers":[],
                     "checks":[{"criterion":c,"status":"","citation":0,"missing":""}
                               for group in rubric["groups"].values() for c in group]}
-        request = {"evidence":indexed_sources(packet),"rubric":rubric,"response_template":template,
+        material = review_material(packet)
+        request = {"report_sha256":report_hash, "evidence_by_criterion":material,"rubric":rubric,"response_template":template,
                    "reply":"Return ONLY the JSON object. reviewer exactly checker. Use all 14 criterion strings "
-                   "verbatim. For each criterion choose the ID of the most relevant numbered excerpt as citation. "
+                   "verbatim. For each criterion choose an actual ID from its own group of excerpts as citation. "
                    "Only ok/partial/missing. Each non-ok needs a specific gap in Russian in missing. For ok missing is ''. "
                    "Assess independently; automated checks, dialogue with a person and a teacher decision differ."}
         reply = call("checker","checker",request)
         try:
             review = resolve_review(reply, packet)
             validate(review, packet)
+            check_routing(review, material)
             verify_citations(review, pending)
         except (ValueError, KeyError, TypeError) as error:
             revision = call("checker_revision", "checker", {**request, "previous_response":reply,
                             "validation_error":str(error), "instruction":"Correct the cited error and return the full JSON."})
             review = resolve_review(revision, packet)
             validate(review, packet)
+            check_routing(review, material)
             verify_citations(review, pending)
         totals = [(step.get("tokens") or {}).get("total") for c in usage for step in c["steps"]]
         measurements = {"model":model,"client":"OpenCode "+subprocess.check_output([binary,"--version"], text=True).strip(),
                         "invocations":len(usage),"reused_checkpoints":reused,"completed_model_steps":sum(len(c["steps"]) for c in usage),
                         "elapsed_seconds":round(time.monotonic()-timer,3),"interactive_wait_seconds":wait_seconds,
+                        "elapsed_scope":"Текущее продолжение CLI. Сумма длительностей сессий включает восстановленные вызовы.",
                         "model_call_seconds":round(sum(c["seconds"] for c in usage),3),"human_manual_seconds":None,"calls":usage,
                         "scripted_render_and_verify":{"seconds":scripted_seconds,"llm_tokens":0},
                         "client_total_tokens":sum(totals) if totals and all(isinstance(t, int) for t in totals) else None,
@@ -374,10 +464,12 @@ def main():
     parser.add_argument("--opencode", default="opencode")
     parser.add_argument("--model", choices=["opencode/deepseek-v4.1-flash-free", "opencode-go/deepseek-v4.1-flash", "opencode/mimo-v2.6-flash-free", "local/Qwen3-4B"], help="Explicit OpenCode route for this limited run")
     parser.add_argument("--checkpoint", type=Path, help="Reuse completed calls only for identical model, instructions and inputs")
+    parser.add_argument("--answer-file", type=Path, help="Actual first researcher reply received outside the terminal (UTF-8)")
     parser.add_argument("--interactive", action="store_true", help="Pause for the researcher to answer the actual executor question")
     args = parser.parse_args()
     if args.action == "llm":
-        result = run(args.opencode, args.interactive, args.model, args.checkpoint)
+        answer = args.answer_file.read_text().strip() if args.answer_file else None
+        result = run(args.opencode, args.interactive, args.model, args.checkpoint, answer)
     elif args.action == "check-review":
         packet = json.loads((ARCHIVE/"evidence.json").read_text())
         if packet["report_sha256"] != digest(REPORT) or packet["manifest_sha256"] != digest(WORK/"out/artifact_sha256.json"):
@@ -395,13 +487,34 @@ def main():
         for label, call in zip(prompts, measurements["calls"], strict=True):
             if "reply_sha256" in call and hashlib.sha256(replies[label].encode()).hexdigest() != call["reply_sha256"]:
                 raise ValueError("Model reply digest mismatch: " + label)
-        if "evidence" in json.loads(prompts["checker"]):
+        checker_prompt = json.loads(prompts["checker"])
+        if "evidence_by_criterion" in checker_prompt:
+            material = review_material(packet)
+            if material != checker_prompt["evidence_by_criterion"] or packet["report_sha256"] != checker_prompt["report_sha256"]:
+                raise ValueError("Checker material differs from reviewed sources")
+            check_routing(review, material)
+            calls = measurements["calls"]
+            if (calls[-1]["role"] != "checker" or len({c["session"] for c in calls}) != len(calls)
+                    or measurements["report_sha256"] != packet["report_sha256"]):
+                raise ValueError("Independent checker session or report hash mismatch")
+            token_counts = [(s.get("tokens") or {}).get("total") for c in calls for s in c["steps"]]
+            total = sum(token_counts) if token_counts and all(isinstance(n,int) for n in token_counts) else None
+            if (measurements["invocations"] != len(calls) or measurements["completed_model_steps"] != len(token_counts)
+                    or measurements["client_total_tokens"] != total
+                    or measurements["model_call_seconds"] != round(sum(c["seconds"] for c in calls), 3)):
+                raise ValueError("Usage totals differ from OpenCode session records")
+        elif "evidence" in checker_prompt:
             supplied = json.loads(prompts["checker"])["evidence"]
             if supplied != packet and supplied != indexed_sources(packet):
                 raise ValueError("Checker prompt differs from archived evidence")
         executor = json.loads((ARCHIVE/"executor.json").read_text())
         request = json.loads(prompts["release"])
-        if request["dialogue"] != executor["dialogue"] or parse_reply(replies["release"]) != executor["executor"]:
+        if parse_reply(replies["selection"])["skills"] != executor["selected_skills"]:
+            raise ValueError("Skill selection differs from executor reply")
+        if executor["executor_calls"] != [c for c in measurements["calls"] if c["role"] == "executor"]:
+            raise ValueError("Executor calls differ from measured sessions")
+        decision_reply = replies.get("release_decision", replies["release"])
+        if request["dialogue"] != executor["dialogue"] or parse_reply(decision_reply) != executor["executor"]:
             raise ValueError("Executor trace differs from prompts or model decision")
         if set(request["selected_skills"]) != set(executor["selected_skills"]):
             raise ValueError("Executor skill selection mismatch")

@@ -114,6 +114,24 @@ class ResearchCLI(unittest.TestCase):
 
 
 class ReviewEvidence(unittest.TestCase):
+    def test_referenced_answer_survives_restart_without_a_second_human_reply(self):
+        from unittest.mock import patch
+        from .hab import clarify
+
+        def follow_up(label, role, request):
+            self.assertEqual(request["conversation"][0]["researcher_answer"], "Compare machine wear.")
+            return {"question": "Which measurement?"}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            args = (follow_up, {"task":"synthetic machine study"}, "What matters?", True, Path(tmp))
+            with patch("builtins.input", return_value="/covered 1"):
+                turns, wait = clarify(*args, first_answer="Compare machine wear.")
+            with patch("builtins.input", side_effect=AssertionError("unexpected second prompt")):
+                self.assertEqual(clarify(*args), (turns, wait))
+        self.assertIsNone(wait)
+        self.assertEqual(turns[1], {"question":"Which measurement?", "researcher_answer":None,
+                                    "operator_reference_to_turn":1})
+
     def test_numbered_citation_resolves_the_excerpt_selected_by_the_checker(self):
         from .hab import indexed_sources, resolve_review
 

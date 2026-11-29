@@ -42,5 +42,16 @@
       "error": "Free usage limit reached",
       "weekly": false
     }
-  ]
+  ],
+  "interrupted_local_session": {
+    "role": "checker",
+    "session": "ses_dd884f315ffe9pQrybWISrWvr4",
+    "model": "local/Qwen3-4B",
+    "previous_report_sha256": "b7d4d181e8150d4deaa88e3ad00d337fcf05582d8a7e4ebed6e171beaa620336",
+    "outcome": "Запрос прерван во время обработки контекста. В журнале OpenCode сохранилось сообщение запроса без ответа модели и без step-finish.",
+    "source": "OpenCode session parts and local llama.cpp server log (cancel task 409)",
+    "last_observed_prompt_tokens_processed": 10752,
+    "seconds": null,
+    "reported_tokens": null
+  }
 }

@@ -29,7 +29,18 @@ def verify_views(project, report):
                number(values[k]) for k in ("baseline_"+metric,"control_"+metric,"model_"+metric,"cv_"+metric+"_mean"))]
         if row not in rendered.get("Исход", []):
             raise ValueError("HTML model values: "+key)
-    main = [r for r in read_rows("factors.csv") if r["outcome"] == metrics["target"]]
+    factors = read_rows("factors.csv")
+    main = [r for r in factors if r["outcome"] == metrics["target"]]
+    overview = page.xpath('//*[@id="defense"]//img[starts-with(@src,"data:image/png")]')
+    if overview:
+        by_outcome = {row[0]: row[2:] for row in rendered.get("Показатель здоровья", [])}
+        block_order = ["diet", "sleep", "stress", "activity"]
+        if len(by_outcome) != len(metrics["outcomes"]):
+            raise ValueError("Missing outcomes in defense overview")
+        for r in factors:
+            value = number(r["importance"]) + " " + ci(r["ci_low"], r["ci_high"])
+            if by_outcome[NAMES[r["outcome"]][0]][block_order.index(r["block"])] != value:
+                raise ValueError("Incorrect defense interval: " + r["outcome"] + "/" + r["block"])
     for r in main:
         row=[BLOCK_NAMES[r["block"]],number(r["importance"]),ci(r["ci_low"],r["ci_high"]),r["direction"]]
         if row not in rendered.get("Блок", []):

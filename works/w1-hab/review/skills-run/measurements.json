@@ -1,0 +1,203 @@
+{
+  "model": "local/Qwen3-4B",
+  "client": "OpenCode 1.19.6",
+  "invocations": 5,
+  "reused_checkpoints": [
+    "selection",
+    "clarify_1",
+    "release",
+    "release_decision"
+  ],
+  "completed_model_steps": 8,
+  "elapsed_seconds": 52.447,
+  "interactive_wait_seconds": null,
+  "elapsed_scope": "Текущее продолжение CLI. Сумма длительностей сессий включает восстановленные вызовы.",
+  "model_call_seconds": 211.08,
+  "human_manual_seconds": null,
+  "calls": [
+    {
+      "role": "executor",
+      "model": "local/Qwen3-4B",
+      "started_utc": "2026-11-29T13:12:14.507283+00:00",
+      "seconds": 6.278,
+      "session": "ses_dd890b316ffeBJwWXlWyDpF0gr",
+      "steps": [
+        {
+          "tokens": {
+            "total": 1257,
+            "input": 1211,
+            "output": 46,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 0
+            }
+          },
+          "cost": 0,
+          "reason": "stop"
+        }
+      ],
+      "native_skill_loads": [],
+      "input_sha256": "9ab7d230053bd639ab396685f5d1e4dbdf5d84ec0c79ee900e70db4acb32d4f1",
+      "reply_sha256": "56c1b4496deb635555863c344f3dccb53bcb3754a4597f7fafd5e49696158dc1"
+    },
+    {
+      "role": "executor",
+      "model": "local/Qwen3-4B",
+      "started_utc": "2026-11-29T13:20:16.618843+00:00",
+      "seconds": 6.932,
+      "session": "ses_dd88956a8ffeJQYXrvosQpoAF0",
+      "steps": [
+        {
+          "tokens": {
+            "total": 1429,
+            "input": 1397,
+            "output": 32,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 0
+            }
+          },
+          "cost": 0,
+          "reason": "stop"
+        }
+      ],
+      "native_skill_loads": [],
+      "input_sha256": "605c9f88e616db7ae72c3aa4912db2712105c3bac4a41b49018867047463ce9e",
+      "reply_sha256": "278b39479d498c687ff39c69cc511fca9369e30f660b6f3aedd85a2f732aba22"
+    },
+    {
+      "role": "executor",
+      "model": "local/Qwen3-4B",
+      "started_utc": "2026-11-29T13:21:14.983000+00:00",
+      "seconds": 76.388,
+      "timing_source": "OpenCode session time_created/time_updated (recovered after a completed tool call without final text)",
+      "session": "ses_dd8887718ffeEgpcaPyQ47cPMQ",
+      "steps": [
+        {
+          "tokens": {
+            "total": 11323,
+            "input": 10752,
+            "output": 21,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 550
+            }
+          },
+          "cost": 0,
+          "reason": "tool-calls"
+        },
+        {
+          "tokens": {
+            "total": 11664,
+            "input": 345,
+            "output": 21,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 11298
+            }
+          },
+          "cost": 0,
+          "reason": "tool-calls"
+        },
+        {
+          "tokens": {
+            "total": 12005,
+            "input": 345,
+            "output": 21,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 11639
+            }
+          },
+          "cost": 0,
+          "reason": "tool-calls"
+        },
+        {
+          "tokens": {
+            "total": 12484,
+            "input": 503,
+            "output": 1,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 11980
+            }
+          },
+          "cost": 0,
+          "reason": "stop"
+        }
+      ],
+      "native_skill_loads": [
+        "analytical-report",
+        "analytical-report",
+        "analytical-report"
+      ],
+      "input_sha256": "aa6c03cdd5544dd1f19295c6ea6f9c7c5dc5e1ebe008d41e3c8d97d98abb5edb",
+      "reply_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "role": "executor",
+      "model": "local/Qwen3-4B",
+      "started_utc": "2026-11-29T13:23:52.413962+00:00",
+      "seconds": 70.734,
+      "session": "ses_dd8860cd6ffeDRklCy7PQl7g7C",
+      "steps": [
+        {
+          "tokens": {
+            "total": 11233,
+            "input": 10418,
+            "output": 265,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 550
+            }
+          },
+          "cost": 0,
+          "reason": "stop"
+        }
+      ],
+      "native_skill_loads": [],
+      "input_sha256": "11f5f70c9160315a872ac9204ef466b0acf8bac5bbc75550be7556195da9d23d",
+      "reply_sha256": "8bc086639f0d035e6b3cc1beb89570d1b957a0382e2b1922756b84527c7b0085"
+    },
+    {
+      "role": "checker",
+      "model": "local/Qwen3-4B",
+      "started_utc": "2026-11-29T18:38:58.615619+00:00",
+      "seconds": 50.748,
+      "session": "ses_dd7658fb2ffey6BdID8lv0N1JA",
+      "steps": [
+        {
+          "tokens": {
+            "total": 7693,
+            "input": 7092,
+            "output": 601,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 0
+            }
+          },
+          "cost": 0,
+          "reason": "stop"
+        }
+      ],
+      "native_skill_loads": [],
+      "input_sha256": "cbf54b456b958b1a84cdd5c2ea093606c3ab6d335f9dd13ef2bd44a61b144c78",
+      "reply_sha256": "ae527f3e5c2b041388256f35abb6e2566c4e41d020230e761bcb1015a285fbca"
+    }
+  ],
+  "scripted_render_and_verify": {
+    "seconds": 0.648,
+    "llm_tokens": 0
+  },
+  "client_total_tokens": 69088,
+  "report_sha256": "1b3d37cc95da24b666a5db55ee254348997eab947e158adea154514d0059740e",
+  "scope": "Выпуск и проверка на готовых агрегатах"
+}

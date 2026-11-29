@@ -1,5 +1,7 @@
 """Render the two HAB audiences from the same verified aggregate tables."""
 import argparse
+import base64
+import io
 import json
 from html import escape
 from pathlib import Path
@@ -47,7 +49,64 @@ def table(headers, rows):
     return f'<div class="scroll"><table><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table></div>'
 
 
-def defense_focus(focus, factors, contrast_table):
+def outcome_comparison(factors, sensitivity, metrics):
+    from matplotlib.figure import Figure
+
+    blocks = ["diet", "sleep", "stress", "activity"]
+    colors = ["#a04d18", "#336b97", "#763e78", "#167363"]
+    outcomes = ["sleep_trouble", "obesity", "raised_bp", "pulse80", "bmi", "sbp", "dbp", "pulse"]
+    fig = Figure(figsize=(11, 11), layout="constrained")
+    axes = fig.subplots(4, 2).flat
+    rows, robustness = [], []
+    for outcome, ax in zip(outcomes, axes, strict=True):
+        group = factors[factors.outcome == outcome].set_index("block").loc[blocks]
+        name, unit = NAMES[outcome]
+        measure = "падение AUC" if group.metric.iloc[0] == "delta_auc" else f"рост RMSE, {unit}"
+        for pos, (block, row) in enumerate(group.iterrows()):
+            ax.hlines(pos, row.ci_low, row.ci_high, color=colors[pos], linewidth=2)
+            ax.plot(row.importance, pos, "o", color=colors[pos])
+        ax.axvline(0, color="#666", linewidth=.8, linestyle="--")
+        ax.set_yticks(range(len(blocks)), [BLOCK_NAMES[b] for b in blocks])
+        ax.invert_yaxis()
+        ax.set_title(name, loc="left", fontweight="bold")
+        ax.set_xlabel(measure)
+        ax.spines[["top", "right"]].set_visible(False)
+        rows.append([name, measure, *(f"{number(r.importance)} {ci(r.ci_low,r.ci_high)}" for r in group.itertuples())])
+        gap = metrics["outcomes"][outcome]["leader_contrast"]
+        variants = sensitivity[sensitivity.outcome == outcome].groupby("variant")
+        leaders = sensitivity.loc[variants.importance.idxmax(), ["variant","block"]].set_index("variant").block
+        robustness.append([name, BLOCK_NAMES[gap["first"]], BLOCK_NAMES[gap["second"]],
+                           f"{number(gap['gap'])} {ci(gap['ci_low'],gap['ci_high'])}",
+                           BLOCK_NAMES[leaders["other_seed"]], BLOCK_NAMES[leaders["wider_energy"]]])
+    png = io.BytesIO()
+    fig.savefig(png, format="png", dpi=125)
+    image = base64.b64encode(png.getvalue()).decode("ascii")
+    return (
+        "<p>В NHANES лидирующий блок зависит от показателя здоровья. Точка показывает, насколько "
+        "ухудшился прогноз на тесте при совместной перестановке признаков одного блока. "
+        "Отрезок — 95% bootstrap-интервал для фиксированной модели. Сравнивайте четыре блока "
+        "внутри одной панели. Между панелями различаются шкалы, единицы и выборки.</p>"
+        f'<figure><img src="data:image/png;base64,{image}" alt="Вклад четырёх блоков по восьми исходам '
+        'NHANES с 95% интервалами"><figcaption>Пунктир отмечает нулевое изменение качества. '
+        'Числа для всех 32 оценок приведены под рисунком.</figcaption></figure>'
+        "<details><summary>Вклад каждого блока и его 95% интервал</summary>" +
+        table(["Показатель здоровья","Мера",*(BLOCK_NAMES[b] for b in blocks)], rows) + "</details>"
+        "<h2>Насколько устойчив порядок блоков</h2>"
+        "<p>Для сообщения врачу о проблемах со сном наибольший вклад дают симптомы DPQ. Для непрерывного ИМТ "
+        "и обоих показателей давления первым идёт питание. У ИМТ парный интервал разницы с активностью "
+        "включает ноль. Для пульса в уд/мин на первом разбиении лидирует активность, а при смене "
+        "разбиения — питание. Это ограничивает вывод о лидере для пульса.</p>"
+        "<p>Разрыв — вклад первого блока минус вклад второго в тех же единицах, что на рисунке. "
+        "Парный интервал учитывает, что оба блока проверялись на одних людях. "
+        "Лидеры выбраны на тесте, поэтому сравнение разведочное. Последние два столбца показывают, "
+        "кто вышел первым при смене разбиения и при снятии основного фильтра калорийности.</p>" +
+        table(["Исход NHANES","Первый блок","Второй блок","Разрыв [95% CI]","Seed 31415","Без фильтра калорийности"], robustness) +
+        "<p>Вклад относится к прогнозу при учёте возраста и пола. Поперечный дизайн и самоотчёт "
+        "ограничивают выводы о причинном влиянии привычек. DPQ измеряет депрессивные симптомы. "
+        "Жалобы на сон отражают ответ об обращении к врачу.</p><h2>Подробнее о жалобах на сон</h2>")
+
+
+def defense_focus(focus, factors, contrast_table, out, metrics):
     def unit(row):
         return "падение AUC" if row.metric == "delta_auc" else "рост RMSE, " + NAMES[row.outcome][1]
 
@@ -61,14 +120,7 @@ def defense_focus(focus, factors, contrast_table):
                 "MET-минуты в неделю. Эти измерения ограничивают выводы о качестве сна, "
                 "уровне стресса и числе шагов. Поперечные данные позволяют оценить связи.</p>")
     if focus == "outcomes":
-        leaders = factors.loc[factors.groupby("outcome", sort=False)["importance"].idxmax()]
-        return ("<h2>Как меняется ведущий блок при смене показателя здоровья</h2>"
-                "<p>Для каждого исхода показан блок с наибольшим средним ухудшением прогноза "
-                "при перестановке на тесте. Ранг дан по точечной оценке. "
-                "Интервалы характеризуют неопределённость вклада при фиксированной модели.</p>" +
-                table(["Показатель здоровья", "Ведущий блок", "Мера", "Вклад", "95% CI"],
-                      [(NAMES[r.outcome][0], BLOCK_NAMES[r.block], unit(r), number(r.importance),
-                        ci(r.ci_low, r.ci_high)) for r in leaders.itertuples()]))
+        return outcome_comparison(factors, pd.read_csv(out/"model_sensitivity.csv"), metrics)
     selected = factors[factors.outcome == focus].sort_values("importance", ascending=False)
     if selected.empty:
         raise ValueError("Unknown report focus: " + str(focus))
@@ -131,15 +183,27 @@ def build(out, report, executor_calls=None, focus=None, scripted_seconds=None):
                     f"За {number(duration, 1)} с клиент зарегистрировал {len(steps)} шагов модели. "
                     f"Расход — {token_text}. Это работа с готовыми агрегатами. "
                     "Время ответов человека и последующая независимая проверка учитываются отдельно.</p>")
+        loads = sum(call.get("native_skill_loads", []).count("analytical-report") for call in executor_calls)
+        if loads:
+            methods += (f"<p>Завершённых загрузок analytical-report через инструмент skill — {loads}. "
+                        "Они входят в приведённые затраты. Выбор остальных Skills и передача их текстов "
+                        "executor зафиксированы в журнале выпуска.</p>")
+        if loads > 1:
+            methods += ("<p>Повторный вызов Skill расходует контекст. В этом выпуске локальная модель "
+                        "повторила загрузку инструкции. Свободная интерпретация модели требует сверки "
+                        "с наблюдательным дизайном. Выводы для защиты "
+                        "получены из таблиц вкладов, парных интервалов и проверок чувствительности.</p>")
     files = ["metrics.json", "factors.csv", "correlations.csv", "source_comparison.csv", "cluster_profiles.csv",
              "clustering_metrics.json", "hypotheses.csv", "model_sensitivity.csv", "artifact_sha256.json"]
     references = " · ".join(f'<a href="{link(out/name)}">{name}</a>' for name in files)
     img = link(out/"figures/block_importance.png")
+    if focus == "outcomes":
+        title = "Как меняется ведущий блок привычек для сна, ИМТ, давления и пульса"
     return f"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HAB-01 · Привычки и здоровье</title><style>{STYLE}</style><body><main>
 <nav><a href="#defense">Для защиты</a> · <a href="#engineering">Методы и результаты</a></nav>
 <section id="defense" class="hero"><p>HAB-01 · результаты исследования</p><h1>{escape(title)}</h1>
-{defense_focus(focus, factors, contrast_table)}
+{defense_focus(focus, factors, contrast_table, out, metrics)}
 <p>NHANES, 2017 — март 2020. Исход — когда-либо сообщал врачу о трудностях со сном. Измерение психического
 самочувствия основано на восьми вопросах о депрессивных симптомах. Прямой уровень стресса в модель не входит.</p>
 <div class="kpis"><p><b data-metric="model_auc">{number(metrics['model_auc'])}</b> ROC AUC на тесте</p>
