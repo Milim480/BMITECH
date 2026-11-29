@@ -114,6 +114,21 @@ class ResearchCLI(unittest.TestCase):
 
 
 class ReviewEvidence(unittest.TestCase):
+    def test_numbered_citation_resolves_the_excerpt_selected_by_the_checker(self):
+        from .hab import indexed_sources, resolve_review
+
+        packet = {"sources": {"quality.csv": ["unit,count", "visit,12"],
+                              "report.html": ["Рассмотрено 12 визитов."]}}
+        evidence = indexed_sources(packet)
+        chosen = next(key for key, row in evidence.items() if row["file"] == "report.html")
+        judgement = {"criterion": "единица наблюдения", "status": "partial",
+                     "citation": int(chosen), "missing": "Число участников отсутствует"}
+        review = resolve_review({"checks": [judgement]}, packet)
+        self.assertEqual(review["checks"][0], {"criterion": judgement["criterion"], "status": "partial",
+                         "missing": judgement["missing"], "file": "report.html", "quote": "Рассмотрено 12 визитов."})
+        with self.assertRaisesRegex(ValueError, "citation"):
+            resolve_review({"checks": [{**judgement, "citation": 99}]}, packet)
+
     def test_rubric_requires_literal_evidence_and_a_gap_for_partial(self):
         from .hab import RUBRIC, validate
 

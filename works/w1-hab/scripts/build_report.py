@@ -47,7 +47,38 @@ def table(headers, rows):
     return f'<div class="scroll"><table><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table></div>'
 
 
-def build(out, report, executor_calls=None):
+def defense_focus(focus, factors, contrast_table):
+    def unit(row):
+        return "падение AUC" if row.metric == "delta_auc" else "рост RMSE, " + NAMES[row.outcome][1]
+
+    if focus is None:
+        return ""
+    if focus == "sources":
+        return "<h2>Что показывает каждый источник</h2>" + contrast_table
+    if focus == "limitations":
+        return ("<h2>Что позволяют измерить данные</h2><p>В NHANES участники сообщили "
+                "о длительности сна и депрессивных симптомах. Для оценки нагрузки использованы "
+                "MET-минуты в неделю. Эти измерения ограничивают выводы о качестве сна, "
+                "уровне стресса и числе шагов. Поперечные данные позволяют оценить связи.</p>")
+    if focus == "outcomes":
+        leaders = factors.loc[factors.groupby("outcome", sort=False)["importance"].idxmax()]
+        return ("<h2>Как меняется ведущий блок при смене показателя здоровья</h2>"
+                "<p>Для каждого исхода показан блок с наибольшим средним ухудшением прогноза "
+                "при перестановке на тесте. Ранг дан по точечной оценке. "
+                "Интервалы характеризуют неопределённость вклада при фиксированной модели.</p>" +
+                table(["Показатель здоровья", "Ведущий блок", "Мера", "Вклад", "95% CI"],
+                      [(NAMES[r.outcome][0], BLOCK_NAMES[r.block], unit(r), number(r.importance),
+                        ci(r.ci_low, r.ci_high)) for r in leaders.itertuples()]))
+    selected = factors[factors.outcome == focus].sort_values("importance", ascending=False)
+    if selected.empty:
+        raise ValueError("Unknown report focus: " + str(focus))
+    return (f"<h2>{escape(NAMES[focus][0])}. Сравнение четырёх блоков</h2>" +
+            table(["Блок привычек", "Мера", "Вклад", "95% CI"],
+                  [(BLOCK_NAMES[r.block], unit(r), number(r.importance), ci(r.ci_low, r.ci_high))
+                   for r in selected.itertuples()]))
+
+
+def build(out, report, executor_calls=None, focus=None, scripted_seconds=None):
     import os
     def link(path):
         return escape(Path(os.path.relpath(path, report.parent)).as_posix(), quote=True)
@@ -85,12 +116,20 @@ def build(out, report, executor_calls=None):
             fingerprint = hashlib.sha256((out/"artifact_sha256.json").read_bytes()).hexdigest()
             if trace.get("manifest_sha256") == fingerprint:
                 executor_calls = trace["executor_calls"]
+                focus = trace["executor"].get("focus")
+                scripted_seconds = trace.get("scripted_seconds")
+    if scripted_seconds is not None:
+        methods += (f"<p>Сборка HTML с выбранным акцентом из тех же агрегатов и сверка чисел "
+                    f"скриптом заняли {number(scripted_seconds)} с и 0 токенов LLM. "
+                    "Этот замер покрывает только исполнение кода.</p>")
     if executor_calls:
         duration = sum(call["seconds"] for call in executor_calls)
-        totals = [(step.get("tokens") or {}).get("total") for call in executor_calls for step in call["steps"]]
+        steps = [step for call in executor_calls for step in call["steps"]]
+        totals = [(step.get("tokens") or {}).get("total") for step in steps]
         token_text = f"{sum(totals)} токенов по данным клиента" if totals and all(isinstance(n,int) for n in totals) else "расход токенов не предоставлен"
-        methods += (f"<p>Для подготовки выпуска executor сделал {len(executor_calls)} вызова модели, "
-                    f"занявших {number(duration, 1)} с. Расход — {token_text}. Это работа с готовыми агрегатами. "
+        methods += (f"<p>Число сессий executor в OpenCode — {len(executor_calls)}. "
+                    f"За {number(duration, 1)} с клиент зарегистрировал {len(steps)} шагов модели. "
+                    f"Расход — {token_text}. Это работа с готовыми агрегатами. "
                     "Время ответов человека и последующая независимая проверка учитываются отдельно.</p>")
     files = ["metrics.json", "factors.csv", "correlations.csv", "source_comparison.csv", "cluster_profiles.csv",
              "clustering_metrics.json", "hypotheses.csv", "model_sensitivity.csv", "artifact_sha256.json"]
@@ -100,6 +139,7 @@ def build(out, report, executor_calls=None):
 <title>HAB-01 · Привычки и здоровье</title><style>{STYLE}</style><body><main>
 <nav><a href="#defense">Для защиты</a> · <a href="#engineering">Методы и результаты</a></nav>
 <section id="defense" class="hero"><p>HAB-01 · результаты исследования</p><h1>{escape(title)}</h1>
+{defense_focus(focus, factors, contrast_table)}
 <p>NHANES, 2017 — март 2020. Исход — когда-либо сообщал врачу о трудностях со сном. Измерение психического
 самочувствия основано на восьми вопросах о депрессивных симптомах. Прямой уровень стресса в модель не входит.</p>
 <div class="kpis"><p><b data-metric="model_auc">{number(metrics['model_auc'])}</b> ROC AUC на тесте</p>
@@ -124,9 +164,9 @@ def build(out, report, executor_calls=None):
 <a href="{link(WORK/'data/PASSPORT.md')}">Паспорта данных</a></p></section></main></body></html>"""
 
 
-def render(out, report, executor_calls=None):
+def render(out, report, executor_calls=None, focus=None, scripted_seconds=None):
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(build(out, report, executor_calls), encoding="utf-8")
+    report.write_text(build(out, report, executor_calls, focus, scripted_seconds), encoding="utf-8")
 
 
 if __name__ == "__main__":

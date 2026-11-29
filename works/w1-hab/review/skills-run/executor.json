@@ -1,0 +1,45 @@
+{
+  "status": "awaiting_researcher",
+  "selected_skills": [
+    "data-passport",
+    "data-quality",
+    "statistical-analysis",
+    "analysis-visualization",
+    "analytical-report"
+  ],
+  "dialogue": [
+    {
+      "question": "Какой из результатов или сравнений из доступных важен для вас на защите?",
+      "researcher_answer": null
+    }
+  ],
+  "selection_reply": "{\"skills\":[\"data-passport\",\"data-quality\",\"statistical-analysis\",\"analysis-visualization\",\"analytical-report\"],\"question\":\"Какой из результатов или сравнений из доступных важен для вас на защите?\"}",
+  "executor_calls": [
+    {
+      "role": "executor",
+      "model": "local/Qwen3-4B",
+      "started_utc": "2026-11-29T13:12:14.507283+00:00",
+      "seconds": 6.278,
+      "session": "ses_dd890b316ffeBJwWXlWyDpF0gr",
+      "steps": [
+        {
+          "tokens": {
+            "total": 1257,
+            "input": 1211,
+            "output": 46,
+            "reasoning": 0,
+            "cache": {
+              "write": 0,
+              "read": 0
+            }
+          },
+          "cost": 0,
+          "reason": "stop"
+        }
+      ],
+      "native_skill_loads": [],
+      "input_sha256": "9ab7d230053bd639ab396685f5d1e4dbdf5d84ec0c79ee900e70db4acb32d4f1",
+      "reply_sha256": "56c1b4496deb635555863c344f3dccb53bcb3754a4597f7fafd5e49696158dc1"
+    }
+  ]
+}
