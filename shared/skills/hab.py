@@ -81,7 +81,7 @@ def ask(binary, model, role, prompt, directory):
     # A separate OpenCode project and session per call. Only the supplied packet reaches the model.
     config = {"model": model, "share": "disabled", "small_model":model, "permission": {"*": "deny"},
               "agent": {role: {"mode": "primary", "prompt": (SKILLS/role/"SKILL.md").read_text(),
-                               "permission": {"*": "deny"}, "steps": 1}}}
+                               "permission": {"*": "deny"}, "temperature": 0, "steps": 1}}}
     if model.startswith("local/"):
         config["provider"] = {"local":{"npm":"@ai-sdk/openai-compatible",
                               "name":"Local llama.cpp","options":{"baseURL":"http://127.0.0.1:18643/v1"},
@@ -137,6 +137,23 @@ def validate(review, packet):
             raise ValueError("Unverified quote for "+r["criterion"])
         if bool(r["missing"].strip()) != (r["status"] != "ok"):
             raise ValueError("Invalid explanation for "+r["criterion"])
+
+
+
+def verify_citations(review):
+    documents = {}
+    for row in review["checks"]:
+        key = row["file"]
+        if key not in documents:
+            path = (ROOT/key).resolve()
+            path.relative_to(ROOT)
+            if path.suffix == ".html":
+                content = " ".join(html.parse(str(path)).getroot().itertext())
+            else:
+                content = path.read_text()
+            documents[key] = " ".join(content.split())
+        if " ".join(row["quote"].split()) not in documents[key]:
+            raise ValueError("Citation absent in source file: "+key)
 
 
 def run(binary, interactive=False, model=None, checkpoint=None):
@@ -195,7 +212,7 @@ def run(binary, interactive=False, model=None, checkpoint=None):
             raise ValueError("No verified release action")
         checked = release()
 
-        sources[PREFIX+"report/report.html"] = [" ".join(node.text_content().split()) for node in
+        sources[PREFIX+"report/report.html"] = [" ".join(" ".join(node.itertext()).split()) for node in
             html.parse(str(REPORT)).xpath("//section/p | //section/h1 | //section/h3 | //*[@class='kpis']/p | //tr")]
         for name in ("executor","checker"):
             key=f".opencode/skills/{name}/SKILL.md"
@@ -213,7 +230,11 @@ def run(binary, interactive=False, model=None, checkpoint=None):
                                           else digest(ROOT/key)) for key in sources}
         for path in (WORK/"notebook.ipynb", RUBRIC, *(SKILLS/name/"SKILL.md" for name in chosen)):
             packet["source_sha256"][str(path.relative_to(ROOT))] = digest(path)
-        request = {"evidence":packet,"rubric":json.loads(RUBRIC.read_text()),
+        rubric = json.loads(RUBRIC.read_text())
+        template = {"task":"HAB-01","rubric":rubric["rubric"],"reviewer":"checker","blockers":[],
+                    "checks":[{"criterion":c,"status":"","file":"","quote":"","missing":""}
+                              for group in rubric["groups"].values() for c in group]}
+        request = {"evidence":packet,"rubric":rubric,"response_template":template,
                    "reply":"Return ONLY the JSON object. reviewer exactly checker. Use all 14 criterion strings "
                    "verbatim. Every quote must be a literal substring of ONE supplied source line, file its "
                    "exact key. Use a short distinctive substring, exclude adjacent JSON punctuation if possible. "
@@ -265,6 +286,7 @@ def main():
         if review != json.loads((WORK/"report.json").read_text()):
             raise ValueError("Stored review differs from model reply")
         validate(review, packet)
+        verify_citations(review)
         result = {"status":"ok","checks":len(review["checks"]),**verify(WORK),**verify_views(WORK,REPORT)}
     else:
         result = release() if args.action == "release" else verify(WORK)

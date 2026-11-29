@@ -111,3 +111,29 @@ class ResearchCLI(unittest.TestCase):
         self.set_plan()
         with self.assertRaisesRegex(ValueError,"separated"):
             research("bundle",self.csv,self.plan)
+
+
+class ReviewEvidence(unittest.TestCase):
+    def test_rubric_requires_literal_evidence_and_a_gap_for_partial(self):
+        from .hab import RUBRIC, validate
+
+        rubric = json.loads(RUBRIC.read_text())
+        packet = {"sources": {"document.md": ["Число измерений доступно в таблице."]}}
+        review = {"task": "HAB-01", "rubric": rubric["rubric"], "reviewer": "checker", "blockers": [],
+                  "checks": [{"criterion": criterion, "status": "partial", "missing": "Отсутствует кодбук",
+                              "file": "document.md", "quote": "Число измерений"} for group in rubric["groups"].values()
+                             for criterion in group]}
+        validate(review, packet)
+        first = review["checks"][0]
+        first["quote"] = "Цитата другого документа"
+        with self.assertRaisesRegex(ValueError, "Unverified quote"):
+            validate(review, packet)
+        first.update(quote="Число измерений", status="ok")
+        with self.assertRaisesRegex(ValueError, "explanation"):
+            validate(review, packet)
+        first.update(missing="", status="excellent")
+        with self.assertRaisesRegex(ValueError, "row"):
+            validate(review, packet)
+        review["checks"].pop()
+        with self.assertRaisesRegex(ValueError, "exactly once"):
+            validate(review, packet)

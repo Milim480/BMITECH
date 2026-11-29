@@ -58,4 +58,13 @@ python -m shared.skills html bundle.json -o report.html
 4. Ключ OpenCode берётся из `OPENCODE_API_KEY`, `BMITECH_API_KEY` или локального игнорируемого `.env`. Значение введите через защищённое хранилище OpenCode или приватный редактор файла с правами 0600. В репозитории хранится пустой `.env.example`. Для просмотра результатов шага 3 ключ не нужен.
 5. Откройте [HTML](../../works/w1-hab/report/report.html) и [рубрику](../rubric/practice-v1.json). Запустите `python -m shared.skills.hab check-review` для сверки report.json с ответом модели, цитатами и текущей версией отчёта. Журнал вызовов хранится в works/w1-hab/review/skills-run/. При исчерпании квоты можно показать сохранённый эксперимент. Повторный успешный LLM-прогон заменит комплект свидетельств.
 
+При исчерпанной квоте облака можно воспроизвести демонстрацию через локальный OpenAI-совместимый llama.cpp. На этом компьютере использовались Qwen3-4B-Q4_K_M и сервер на loopback. Для запуска сервера и клиента в двух терминалах:
+
+```bash
+llama-server -m Qwen3-4B-Q4_K_M.gguf --alias Qwen3-4B --host 127.0.0.1 --port 18643 -c 24576 -np 1 --reasoning off --jinja
+python -m shared.skills.hab llm --model local/Qwen3-4B --interactive
+```
+
+Локальный маршрут не получает ключ OpenCode. Опция `--checkpoint /путь/к/частному/каталогу` сохраняет завершённые вызовы, повторно используя их при совпадении модели, инструкции роли и содержимого запроса. [Модель Qwen](https://huggingface.co/Qwen/Qwen3-4B-GGUF) · [Сервер llama.cpp](https://github.com/ggml-org/llama.cpp)
+
 Проверка на независимой синтетической задаче доступна через `python -m unittest -v shared.skills.test_cli`. Она не использует API или исходные данные HAB.
