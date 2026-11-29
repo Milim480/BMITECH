@@ -47,7 +47,7 @@ def load_table(
     path = raw_dir / f"{name}.xpt"
     if not path.exists():
         raise FileNotFoundError(f"Нет файла {path}")
-    df = pd.read_sas(path, format="xport", encoding="infer")
+    df = pd.read_sas(path, format="xport", encoding="latin1")
     if fix_zero:
         df = fix_sas_zero(df)
     return df
