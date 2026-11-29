@@ -25,7 +25,10 @@
           "*": "allow",
           "**/.env": "deny",
           "**/.env.*": "deny",
-          "**/data/raw/**": "deny"
+          "**/data/raw/**": "deny",
+          "**/data/interim/**": "deny",
+          "**/data/processed/**": "deny",
+          "**/.hab-cache/**": "deny"
         },
         "skill": {
           "*": "deny",

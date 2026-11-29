@@ -16,6 +16,7 @@ from . import analysis  # installs the same HAB src import root as the analytica
 from .__main__ import write
 from .dataset import digest
 from scripts.build_report import WORK, render
+from .consistency import verify_views
 from tools.verify_artifacts import verify
 
 ROOT = WORK.parents[1]
@@ -43,6 +44,7 @@ def release():
     try:
         render(WORK/"out", candidate)
         checked = verify(WORK, report=candidate)
+        checked.update(verify_views(WORK, candidate))
         os.chmod(candidate, 0o644)
         os.replace(candidate, REPORT)
         return checked
@@ -206,6 +208,11 @@ def run(binary, interactive=False, model=None, checkpoint=None):
         sources[PREFIX+"review/skills-run/executor.json"] = [" ".join(s.split()) for s in dump(trace).splitlines()]
         packet = {"task":"HAB-01","report_sha256":digest(REPORT),"manifest_sha256":trace["manifest_sha256"],
                   "sources":sources}
+        trace_path = PREFIX+"review/skills-run/executor.json"
+        packet["source_sha256"] = {key: (hashlib.sha256(dump(trace).encode()).hexdigest() if key == trace_path
+                                          else digest(ROOT/key)) for key in sources}
+        for path in (WORK/"notebook.ipynb", RUBRIC, *(SKILLS/name/"SKILL.md" for name in chosen)):
+            packet["source_sha256"][str(path.relative_to(ROOT))] = digest(path)
         request = {"evidence":packet,"rubric":json.loads(RUBRIC.read_text()),
                    "reply":"Return ONLY the JSON object. reviewer exactly checker. Use all 14 criterion strings "
                    "verbatim. Every quote must be a literal substring of ONE supplied source line, file its "
@@ -245,12 +252,20 @@ def main():
         packet = json.loads((ARCHIVE/"evidence.json").read_text())
         if packet["report_sha256"] != digest(REPORT) or packet["manifest_sha256"] != digest(WORK/"out/artifact_sha256.json"):
             raise ValueError("Stale review")
+        for key, fingerprint in packet["source_sha256"].items():
+            if digest(ROOT/key) != fingerprint:
+                raise ValueError("Review input changed: "+key)
         replies = json.loads((ARCHIVE/"replies.json").read_text())
         review = parse_reply(replies.get("checker_revision", replies["checker"]))
+        measurements = json.loads((ARCHIVE/"measurements.json").read_text())
+        prompts = json.loads((ARCHIVE/"prompts.json").read_text())
+        if [hashlib.sha256(p.encode()).hexdigest() for p in prompts.values()] != [
+                c["input_sha256"] for c in measurements["calls"]]:
+            raise ValueError("Prompt digest mismatch")
         if review != json.loads((WORK/"report.json").read_text()):
             raise ValueError("Stored review differs from model reply")
         validate(review, packet)
-        result = {"status":"ok","checks":len(review["checks"]),**verify(WORK)}
+        result = {"status":"ok","checks":len(review["checks"]),**verify(WORK),**verify_views(WORK,REPORT)}
     else:
         result = release() if args.action == "release" else verify(WORK)
     print(dump(result))

@@ -73,7 +73,7 @@ def build(out, report):
     stress = comparison[comparison.block == "stress"]
     contrast_table = table(["Источник", "Поле", "Исход", "Метод", "Оценка", "95% CI", "Единица", "n"],
                            [(r.source, r.variables, r.comparison_outcome, r.method, number(r.estimate),
-                             ci(r.ci_low, r.ci_high), r.unit, r.n) for r in stress.itertuples()])
+                             ci(r.ci_low, r.ci_high), r.unit, int(r.n)) for r in stress.itertuples()])
     methods = """<h3>Традиционный способ</h3><p>Аналитик сверяет кодбуки и ключи, программирует преобразования,
 проверяет разбиения и пересчитывает таблицы. Второй участник независимо сверяет числа и формулировки.
 Ручное время команды не измерялось. Продолжительность вызовов агента и расход токенов для выпуска и проверки приведены в журнале <code>review/skills-run/measurements.json</code>. Сопоставление скорости требует одинаковой задачи и отдельного ручного замера.</p>"""

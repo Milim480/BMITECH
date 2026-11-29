@@ -1,0 +1,46 @@
+{
+  "client": "OpenCode 1.19.6",
+  "source": "OpenCode stream-error events, selected fields only",
+  "errors": [
+    {
+      "utc": "timestamp=2026-11-29T07:48:12.053Z",
+      "provider": "opencode",
+      "model": "deepseek-v4.1-flash-free",
+      "agent": "executor",
+      "error": "Free usage limit reached",
+      "weekly": false
+    },
+    {
+      "utc": "timestamp=2026-11-29T07:51:04.406Z",
+      "provider": "opencode",
+      "model": "deepseek-v4.1-flash-free",
+      "agent": "executor",
+      "error": "Free usage limit reached",
+      "weekly": false
+    },
+    {
+      "utc": "timestamp=2026-11-29T07:51:04.424Z",
+      "provider": "opencode",
+      "model": "gpt-5.4-nano",
+      "agent": "title",
+      "error": "Insufficient balance",
+      "weekly": false
+    },
+    {
+      "utc": "timestamp=2026-11-29T07:52:11.649Z",
+      "provider": "opencode-go",
+      "model": "deepseek-v4.1-flash",
+      "agent": "executor",
+      "error": "OpenCode Go usage limit reached",
+      "weekly": true
+    },
+    {
+      "utc": "timestamp=2026-11-29T07:53:14.569Z",
+      "provider": "opencode",
+      "model": "mimo-v2.6-flash-free",
+      "agent": "executor",
+      "error": "Free usage limit reached",
+      "weekly": false
+    }
+  ]
+}
