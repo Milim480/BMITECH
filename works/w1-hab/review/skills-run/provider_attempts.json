@@ -3,7 +3,7 @@
   "source": "OpenCode stream-error events, selected fields only",
   "errors": [
     {
-      "utc": "timestamp=2026-11-29T07:48:12.053Z",
+      "utc": "2026-11-29T07:48:12.053Z",
       "provider": "opencode",
       "model": "deepseek-v4.1-flash-free",
       "agent": "executor",
@@ -11,7 +11,7 @@
       "weekly": false
     },
     {
-      "utc": "timestamp=2026-11-29T07:51:04.406Z",
+      "utc": "2026-11-29T07:51:04.406Z",
       "provider": "opencode",
       "model": "deepseek-v4.1-flash-free",
       "agent": "executor",
@@ -19,7 +19,7 @@
       "weekly": false
     },
     {
-      "utc": "timestamp=2026-11-29T07:51:04.424Z",
+      "utc": "2026-11-29T07:51:04.424Z",
       "provider": "opencode",
       "model": "gpt-5.4-nano",
       "agent": "title",
@@ -27,7 +27,7 @@
       "weekly": false
     },
     {
-      "utc": "timestamp=2026-11-29T07:52:11.649Z",
+      "utc": "2026-11-29T07:52:11.649Z",
       "provider": "opencode-go",
       "model": "deepseek-v4.1-flash",
       "agent": "executor",
@@ -35,7 +35,7 @@
       "weekly": true
     },
     {
-      "utc": "timestamp=2026-11-29T07:53:14.569Z",
+      "utc": "2026-11-29T07:53:14.569Z",
       "provider": "opencode",
       "model": "mimo-v2.6-flash-free",
       "agent": "executor",

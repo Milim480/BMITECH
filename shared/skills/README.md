@@ -35,7 +35,9 @@ python -m shared.skills html bundle.json -o report.html
 }
 ```
 
-Для бинарного исхода используйте `task: "binary"` и значения 0/1. Без исхода доступны структура, QC, вопросы и кластеризация. При `"cluster": false` команда bundle пропускает кластеризацию. Отдельные команды `statistics`, `hypotheses`, `model`, `cluster`, `ideas` принимают те же CSV и план. Для поиска по каталогу метаданных используйте `python -m shared.skills search catalog.csv "ключевые слова"`. Обязательные колонки каталога — name, description, url, license, observation.
+Для бинарного исхода используйте `task: "binary"` и значения 0/1. Без исхода доступны структура, QC, вопросы и кластеризация. При `"cluster": false` команда bundle пропускает кластеризацию. Отдельные команды `statistics`, `hypotheses`, `model`, `cluster`, `ideas` принимают те же CSV и план. Для поиска по каталогу метаданных используйте `python -m shared.skills search catalog.csv "ключевые слова"`. Для поиска по публичному каталогу DOI используйте `python -m shared.skills discover "water quality" --limit 5`. Отправляются только слова поиска. [Документация DataCite](https://support.datacite.org/docs/api-queries)
+
+Обязательные колонки локального каталога — name, description, url, license, observation.
 
 | Задача | Skills в OpenCode | Что проверить |
 |---|---|---|

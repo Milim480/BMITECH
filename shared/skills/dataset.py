@@ -100,3 +100,27 @@ def search_catalog(path, query):
         if all(term in words for term in terms):
             matches.append(row)
     return matches
+
+
+def discover(query, limit):
+    """Search dataset DOI metadata. Send only the researcher's search terms."""
+    from urllib.parse import urlencode
+    from urllib.request import Request, urlopen
+
+    if not query.strip() or not 1 <= limit <= 25:
+        raise ValueError("A query and a limit between 1 and 25 are required")
+    params = urlencode({"query":query, "resource-type-id":"dataset", "page[size]":limit})
+    endpoint = "https://api.datacite.org/dois?"+params
+    request = Request(endpoint, headers={"Accept":"application/vnd.api+json","User-Agent":"BMITECH-practicum/1"})
+    with urlopen(request, timeout=20) as response:
+        records = json.load(response)["data"]
+    candidates = []
+    for record in records:
+        attrs = record["attributes"]
+        if attrs["types"].get("resourceTypeGeneral") != "Dataset":
+            continue
+        candidates.append({"doi":record["id"], "title":attrs["titles"][0]["title"],
+                           "publisher":attrs.get("publisher"), "year":attrs.get("publicationYear"),
+                           "url":"https://doi.org/"+record["id"],
+                           "rights":[row.get("rightsUri") or row.get("rights") for row in attrs.get("rightsList", [])]})
+    return {"catalog":endpoint,"matches":candidates}

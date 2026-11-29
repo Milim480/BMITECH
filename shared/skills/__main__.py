@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 from . import analysis, publication
-from .dataset import digest, inspect, search_catalog
+from .dataset import digest, discover, inspect, search_catalog
 
 OPERATIONS = ("profile", "passport", "quality", "statistics", "hypotheses", "model", "cluster", "ideas", "bundle")
 RENDERS = ("figure", "notebook", "html")
@@ -55,6 +55,10 @@ def write(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="op", required=True)
+    remote = commands.add_parser("discover", help="query public DataCite dataset metadata by DOI")
+    remote.add_argument("query")
+    remote.add_argument("--limit",type=int,default=5)
+    remote.add_argument("-o","--output",type=Path)
     lookup = commands.add_parser("search", help="search dataset metadata in a CSV catalog")
     lookup.add_argument("catalog", type=Path)
     lookup.add_argument("query")
@@ -73,9 +77,13 @@ def main():
         inputs = [getattr(args, k, None) for k in ("csv", "plan", "bundle", "catalog")]
         if args.output and any(p and p.resolve() == args.output.resolve() for p in inputs):
             raise ValueError("Output would overwrite an input")
-        if args.op in OPERATIONS or args.op == "search":
-            result = (search_catalog(args.catalog, args.query) if args.op == "search"
-                      else research(args.op, args.csv, args.plan))
+        if args.op not in RENDERS:
+            if args.op == "search":
+                result = search_catalog(args.catalog, args.query)
+            elif args.op == "discover":
+                result = discover(args.query, args.limit)
+            else:
+                result = research(args.op, args.csv, args.plan)
             data = (json.dumps(result, allow_nan=False, ensure_ascii=False, indent=2)+"\n").encode()
         else:
             bundle = json.loads(args.bundle.read_text())
