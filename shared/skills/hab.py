@@ -38,11 +38,11 @@ def save(path, obj):
     write(path, dump(obj).encode())
 
 
-def release():
+def release(executor_calls=None):
     with tempfile.NamedTemporaryFile(dir=REPORT.parent, suffix=".html", delete=False) as temp:
         candidate = Path(temp.name)
     try:
-        render(WORK/"out", candidate)
+        render(WORK/"out", candidate, executor_calls)
         checked = verify(WORK, report=candidate)
         checked.update(verify_views(WORK, candidate))
         os.chmod(candidate, 0o644)
@@ -81,7 +81,7 @@ def ask(binary, model, role, prompt, directory):
     # A separate OpenCode project and session per call. Only the supplied packet reaches the model.
     config = {"model": model, "share": "disabled", "small_model":model, "permission": {"*": "deny"},
               "agent": {role: {"mode": "primary", "prompt": (SKILLS/role/"SKILL.md").read_text(),
-                               "permission": {"*": "deny"}, "temperature": 0, "steps": 1}}}
+                               "permission": {"*": "deny"}, "temperature": 0.1, "steps": 2}}}
     if model.startswith("local/"):
         config["provider"] = {"local":{"npm":"@ai-sdk/openai-compatible",
                               "name":"Local llama.cpp","options":{"baseURL":"http://127.0.0.1:18643/v1"},
@@ -190,7 +190,9 @@ def run(binary, interactive=False, model=None, checkpoint=None):
                     "source": "Задача оператора по поручению исследователя", "available_skills": sorted(ROUTES),
                     "context": [line for line in sources[PREFIX+"spec.md"] if "SLQ050" in line][:2]}
         selection = call("selection", "executor", {**briefing, "reply": "Only JSON with skills (list of skill names) "
-                         "for passport, QC, interpretation and HTML, and question (one Socratic question in Russian)."})
+                         "for passport, QC, interpretation and HTML, and question (one Socratic question in Russian "
+                         "about what the eight DPQ items measure and how this limits interpretation of stress). "
+                         "Format: {\"skills\":[\"skill-name\",\"skill-name\"],\"question\":\"…?\"}."})
         chosen = selection["skills"]
         if not isinstance(chosen, list) or not {"data-passport","data-quality","analytical-report"} <= set(chosen) <= ROUTES:
             raise ValueError("Incomplete or unknown executor routing")
@@ -211,7 +213,7 @@ def run(binary, interactive=False, model=None, checkpoint=None):
                 isinstance(decision_result.get(k), str) and decision_result[k].strip()
                 for k in ("passport_check","quality_check","interpretation")):
             raise ValueError("No verified release action")
-        checked = release()
+        checked = release(usage.copy())
 
         sources[PREFIX+"report/report.html"] = [" ".join(" ".join(node.itertext()).split()) for node in
             html.parse(str(REPORT)).xpath("//section/p | //section/h1 | //section/h3 | //*[@class='kpis']/p | //tr")]

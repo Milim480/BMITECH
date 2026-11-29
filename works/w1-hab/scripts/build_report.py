@@ -47,7 +47,7 @@ def table(headers, rows):
     return f'<div class="scroll"><table><thead><tr>{th}</tr></thead><tbody>{tb}</tbody></table></div>'
 
 
-def build(out, report):
+def build(out, report, executor_calls=None):
     import os
     def link(path):
         return escape(Path(os.path.relpath(path, report.parent)).as_posix(), quote=True)
@@ -77,6 +77,21 @@ def build(out, report):
     methods = """<h3>Традиционный способ</h3><p>Аналитик сверяет кодбуки и ключи, программирует преобразования,
 проверяет разбиения и пересчитывает таблицы. Второй участник независимо сверяет числа и формулировки.
 Ручное время команды не измерялось. Продолжительность вызовов агента и расход токенов для выпуска и проверки приведены в журнале <code>review/skills-run/measurements.json</code>. Сопоставление скорости требует одинаковой задачи и отдельного ручного замера.</p>"""
+    if executor_calls is None:
+        receipt = out.parent / "review/skills-run/executor.json"
+        if receipt.is_file():
+            import hashlib
+            trace = json.loads(receipt.read_text())
+            fingerprint = hashlib.sha256((out/"artifact_sha256.json").read_bytes()).hexdigest()
+            if trace.get("manifest_sha256") == fingerprint:
+                executor_calls = trace["executor_calls"]
+    if executor_calls:
+        duration = sum(call["seconds"] for call in executor_calls)
+        totals = [(step.get("tokens") or {}).get("total") for call in executor_calls for step in call["steps"]]
+        token_text = f"{sum(totals)} токенов по данным клиента" if totals and all(isinstance(n,int) for n in totals) else "расход токенов не предоставлен"
+        methods += (f"<p>Для подготовки выпуска executor сделал {len(executor_calls)} вызова модели, "
+                    f"занявших {number(duration, 1)} с. Расход — {token_text}. Это работа с готовыми агрегатами. "
+                    "Время ответов человека и последующая независимая проверка учитываются отдельно.</p>")
     files = ["metrics.json", "factors.csv", "correlations.csv", "source_comparison.csv", "cluster_profiles.csv",
              "clustering_metrics.json", "hypotheses.csv", "model_sensitivity.csv", "artifact_sha256.json"]
     references = " · ".join(f'<a href="{link(out/name)}">{name}</a>' for name in files)
@@ -109,9 +124,9 @@ def build(out, report):
 <a href="{link(WORK/'data/PASSPORT.md')}">Паспорта данных</a></p></section></main></body></html>"""
 
 
-def render(out, report):
+def render(out, report, executor_calls=None):
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text(build(out, report), encoding="utf-8")
+    report.write_text(build(out, report, executor_calls), encoding="utf-8")
 
 
 if __name__ == "__main__":
