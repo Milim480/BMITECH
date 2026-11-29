@@ -19,3 +19,7 @@
 ## P2 · Git, аудит и воспроизводимость
 
 Добавлены git-audit, git-integration, repository-hygiene, contribution-audit, reproducibility-check, requirements-audit, methodology-review и dependency-management. Все восемь прошли проверку формата. OpenCode 1.19.6 обнаружил 26 проектных инструкций на этом этапе. На снимке P1 проверены merge-base, количество новых коммитов и совпадение blob итогового metrics.json с исходной ревизией. Используются штатные команды Git, CLI проекта, SHA-256 и инструменты менеджера зависимостей. Следующий этап — P3, инструкции разработки и передачи проекта.
+
+## P3 · разработка и передача
+
+Добавлены code-review, code-refactoring, test-generation, project-documentation, research-handoff и llm-provider-management. В shared/skills/README.md перечислены все инженерные задачи, условия выбора, цепочки и локальный способ вызова, в корневом README — вход в каталог и материалы защиты. Формат шести инструкций проверен. OpenCode 1.19.6 обнаружил все 32 инструкции именно по проектным путям. Следующий этап — P4, ограниченные локальные демонстрации, итоговая сверка и отчёт.
